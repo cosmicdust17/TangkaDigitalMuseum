@@ -6,7 +6,7 @@ import { placements,distanceFor } from './layout'
 export interface Exhibit { artwork: Artwork; group: T.Group; image: T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>; frame: T.Mesh; focus: T.Vector3; target:T.Vector3 }
 export function createExhibits(scene:T.Scene, artworks:Artwork[]):Exhibit[] {
  const brass=new T.MeshStandardMaterial({color:0xc39a56,metalness:.6,roughness:.33})
- const wire=new T.MeshStandardMaterial({color:0xbcaa92,metalness:.65})
+ const wire=new T.MeshStandardMaterial({color:0xfad49e,metalness:.65})
  const protector=new T.MeshStandardMaterial({color:0xd5ecff,transparent:true,opacity:.044,depthWrite:false,roughness:.54})
  const bar=new T.BoxGeometry()
  return artworks.map((artwork,i)=>{
@@ -22,7 +22,9 @@ export function createExhibits(scene:T.Scene, artworks:Artwork[]):Exhibit[] {
    beam(0,rail-.09,0,w+.48,.04,.045,new T.MeshBasicMaterial({color:0xffdf96}))
    beam(0,0,.15,w+.58,h+.58,.026,protector)
    for(const s of [-1,1]){
-    beam(s*(w/2+.23),(rail-h/2-.3)/2,0,.022,rail+h/2+.3,.022,wire)
+    beam(s*(w/2+.23),(rail-h/2-.3)/2,0,.029,rail+h/2+.3,.029,wire)
+    beam(s*(w/2+.29),0,.166,.018,h+.59,.018,brass)
+    beam(0,s*(h/2+.29),.166,w+.58,.018,.018,brass)
     beam(0,s*(h/2+.24),0,w+.69,.076,.1,brass)
    }
   }

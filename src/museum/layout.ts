@@ -3,13 +3,13 @@ export type XYZ = [number, number, number]
 type View = { name:string; eye:XYZ; aim:XYZ; marker:Point }
 export const views:View[] = [
  {name:'全馆总览',eye:[-8,32,33],aim:[0,0,1],marker:[0,0]},
- {name:'入口',eye:[0,2.25,21],aim:[0,2.35,5],marker:[0,14]},
+ {name:'入口',eye:[0,2.25,22.7],aim:[0,2.35,5],marker:[0,14]},
  {name:'环线',eye:[0,48,.1],aim:[0,0,0],marker:[-8.3,0]},
  {name:'沉浸',eye:[0,2.15,7.25],aim:[0,2.68,-1],marker:[0,0]},
- {name:'悬挂',eye:[13.8,2.15,11.3],aim:[14,2.75,3],marker:[14,3]},
- {name:'鉴赏',eye:[-12.8,2.12,9.9],aim:[-14,2,4.4],marker:[-14,7]},
- {name:'文化',eye:[-12,2.25,-4],aim:[-12,2.5,-12],marker:[-12,-10]},
- {name:'静观',eye:[12,1.75,-5.55],aim:[14,2,-12],marker:[14,-10]}
+ {name:'悬挂',eye:[13.1,2.45,12.85],aim:[14,3.3,3],marker:[14,3]},
+ {name:'鉴赏',eye:[-12.8,2.35,11.35],aim:[-14,2.25,4.4],marker:[-14,7]},
+ {name:'文化',eye:[-12,2.45,-2.7],aim:[-12,2.5,-12],marker:[-12,-10]},
+ {name:'静观',eye:[13.1,2.15,-4.85],aim:[14,2,-12],marker:[14,-10]}
 ]
 export const order=[1,5,6,3,4,7]
 export const ring=8.3
@@ -26,13 +26,13 @@ export const wallLines=arcs.map(arc=>Array.from({length:49},(_,i)=>polar(arc,arc
 export const desks:Point[]=[[-15.65,6.25],[-12.35,6.25]]
 export const seats:Point[]=[[12,-8.2],[14,-7.45],[16,-8.2]]
 export const tables:Point[]=[[-18,-9.1],[-15,-11],[-12,-11.5],[-9,-11],[-6,-9.1]]
-export const entryPath:Point[]=[[0,21],[0,10.5],[-5,9],[-9,9],[-12.8,9.9]]
+export const entryPath:Point[]=[[0,22.7],[0,10.5],[-5,9],[-9,9],[-12.8,11.35]]
 export const branches:Point[][]=[
  [[0,14],[0,8.3],[0,4.5]],[[-4.98,6.64],[-6.5,9],[-12.8,9.9]],
  [[-8.3,0],[-12,0],[-12,-6]],[[7.6,3.34],[9,8.8],[14,9]],
  [[7.6,-3.34],[9.7,-6],[12,-6]]
 ]
-export function distanceFor(index:number){return index>=10&&index<=12?4.65:3.35}
+export function distanceFor(index:number){return index>=10&&index<=12?4.65:index===0?4.5:index===9?3.95:3.35}
 export type Placement={x:number;z:number;y:number;yaw:number;h:number; suspended:boolean}
 export const placements:Placement[]=[]
 function place([x,z]:Point,yaw=0,h=2.6,y=2.55,suspended=false){

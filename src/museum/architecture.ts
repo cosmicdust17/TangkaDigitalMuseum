@@ -42,12 +42,34 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
   const ribs=new T.InstancedMesh(cube,gold,points.length)
   points.forEach((p,i)=>ribs.setMatrixAt(i,p));scene.add(ribs)
  }
- const paving=mesh(scene,new T.PlaneGeometry(2048/48,2048/48),
-  new T.MeshStandardMaterial({map:floor(),roughness:.58,metalness:.12}),0,0,128/48)
- paving.rotation.x=-Math.PI/2;paving.receiveShadow=true
+ const upper:T.Mesh[]=[]
+ const ceiling=mesh(scene,new T.PlaneGeometry(40,28),new T.MeshBasicMaterial({color:0x241c1b}),0,6.96,0)
+ ceiling.rotation.x=Math.PI/2
+ // Low level halo around the plinth, with the light fading into the patterned floor.
+ const halo=surface(paint(512,512,c=>{
+  const g=c.createRadialGradient(256,256,0,256,256,256)
+  g.addColorStop(0,'#ffba4800');g.addColorStop(.65,'#ffb64da6');g.addColorStop(.69,'#ffdea5ee');g.addColorStop(1,'#ffae4400')
+  c.fillStyle=g;c.fillRect(0,0,512,512)
+ }))
+ halo.transparent=true;halo.depthWrite=false
+ disk(scene,halo,2.5,.025)
+ // Keep world-space tile coordinates continuous across the entrance threshold.
+ const pavingMat=new T.MeshStandardMaterial({map:floor(),roughness:.58,metalness:.12})
+ for(const [width,depth,z] of [[40.4,28.4,0],[40.4,4.8,16.6],[8,4.8,21.4]]){
+  const geo=new T.PlaneGeometry(width,depth)
+  const {uv,position}=geo.attributes
+  for(let i=0;i<uv.count;i++)
+   uv.setXY(i,.5+position.getX(i)*48/2048,1-(896+(z-position.getY(i))*48)/2048)
+  const paving=mesh(scene,geo,pavingMat,0,0,z)
+  paving.rotation.x=-Math.PI/2;paving.receiveShadow=true
+ }
+ box(scene,wood,0,-.22,16.6,40.4,.42,4.8)
+ box(scene,wood,0,-.22,21.4,8,.42,4.8)
  box(scene,wood,0,-.22,0,40.55,.42,28.55)
  for(const [x,z,w,angle] of [[0,-14,40,0],[-20,0,28,Math.PI/2],[20,0,28,-Math.PI/2],[-11.2,14,17.6,Math.PI],[11.2,14,17.6,Math.PI]]){
   const g=new T.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle
+  upper.push(box(g,wood,0,6.12,0,w,1.66,.21))
+  box(g,glow,0,5.37,0,w,.055,.23)
   box(g,mural,0,2.65,0,w,5.3,.28)
   for(const y of [.18,4.38,5.26])box(g,gold,0,y,0,w,.09,.37)
   for(const y of [.28,4.48])box(g,glow,0,y,0,w,.045,.38)
@@ -60,6 +82,7 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
   for(const dx of [-.2,.2])box(scene,glow,x+dx,2.18,14.43,.032,3.4,.05)
   const p=panel(scene,fabric,x,2.2,14.46,3.3,.37);p.rotation.z=Math.PI/2
  }
+ upper.push(box(scene,wood,0,6.06,14,5,1.8,.29))
  box(scene,red,0,4.62,14,5.9,1.18,1)
  for(const y of [4,5.17])box(scene,glow,0,y,14,6.1,.07,1.08)
  panel(scene,sign('唐 卡 数 字 展 馆','T A N G K A    /    D I G I T A L    M U S E U M'),0,4.6,14.52,5.2,.92)
@@ -100,6 +123,11 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
    fins(list)
   }
  })
+ // Cross beams carry the three rail runs; the front row steps back at centre.
+ for(const x of [10.55,14,17.45]){
+  box(scene,wood,x,6.08,.81,.18,.21,10.7)
+  for(const z of [-4,.1,5.65])box(scene,gold,x,6.55,z,.055,.86,.055)
+ }
  const canopy=new T.Group();scene.add(canopy)
  disk(scene,pattern,4.55,.018)
  for(const [r,y,h,m] of [[1.72,.11,.19,gold],[1.58,.24,.1,glow],[1.6,.62,.7,wood],[1.65,.93,.08,glow],[1.7,1,.1,gold]] as const)
@@ -131,6 +159,18 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
   box(g,gold,0,0,0,h*exhibits[index].artwork.width/exhibits[index].artwork.height+.1,h+.1,.06)
   projection(g,index,0,0,.04,h)
  }
+ // The two samples share the artwork texture. Only their UVs are cropped.
+ for(const s of [-1,1]){
+  const angle=s*.936,[x,z]=polar(arcs[1],angle,.29)
+  const g=new T.Group();scene.add(g);g.position.set(x,2.75,z);g.rotation.y=-angle
+  box(g,gold,0,0,0,1.02,3.26,.07)
+  const index=s===-1?10:12
+  const sample=projection(g,index,0,0,.041,3.18)
+  sample.scale.x=.93;sample.geometry=plane.clone()
+  const uv=sample.geometry.attributes.uv
+  const crop=.38*.93/3.18*exhibits[index].artwork.height/exhibits[index].artwork.width
+  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+(uv.getX(i)-.5)*crop,.42+uv.getY(i)*.38)
+ }
  const top=projection(scene,6,0,1.07,0,2.04);top.rotation.x=-Math.PI/2
  for(const [i,[x,z]] of desks.entries()){
   const g=new T.Group();scene.add(g);g.position.set(x,0,z)
@@ -142,9 +182,10 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
   box(head,glass,0,0,.05,2.43,1.45,.09)
   projection(head,10+i*2,-.59,0,.101,1.3,true)
   panel(head,sign('局 部 鉴 赏  +','CLICK   /   ZOOM'),.57,.04,.105,1.1,.32)
-  g.traverse(o=>{if(o instanceof T.Mesh){o.userData={id:exhibits[10+i*2].artwork.id,detail:true};screens.push(o)}})
+  g.traverse(o=>{if(o instanceof T.Mesh){o.userData={id:exhibits[10+i*2].artwork.id,detail:true};if(!screens.includes(o))screens.push(o)}})
  }
  panel(scene,sign('05    数 字 鉴 赏','DETAIL   /   SELECT A SCREEN'),-14,4.79,3.62,4.25,.72)
+ panel(scene,sign('06    历 代 唐 卡 与 绘 制 工 艺','THE MET    /    DATES & MATERIALS'),-12,5.3,-12.24,6.6,1.03)
  tables.forEach(([x,z],i)=>{
   const e=exhibits[[3,5,6,0,19][i]],a=e.artwork
   const g=new T.Group();g.position.set(x,3.52,z-.86);scene.add(g)
@@ -157,6 +198,8 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
    lines.forEach((line,j)=>c.fillText(line,34,265+j*54,697))
    c.font='27px Georgia';c.fillText('THE MET   ·   OPEN ACCESS    /    '+a.id,34,472)
   })
+  box(g,wood,0,0,-.055,2.89,1.95,.09)
+  for(const dx of [-1.19,1.19])box(g,gold,dx,-1.78,-.11,.06,3.55,.06)
   const p=panel(g,surface(plaque),0,0,0,2.84,1.88);p.userData.id=a.id;screens.push(p)
   for(const dx of [-1.42,1.42])box(g,gold,dx,0,0,.045,1.95,.065)
  })
@@ -167,7 +210,7 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
  }
  for(const x of [10.3,17.8]){
   drum(scene,wood,.8,.29,.55,x,-10.4);drum(scene,gold,.83,.55,.06,x,-10.4)
-  const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x507353,flatShading:true}),75)
+  const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.MeshStandardMaterial({color:0x365e46,flatShading:true}),75)
   for(let i=0;i<75;i++){
    const y=.9+(i%7)*.37,a=i*2.4,r=(3.9-y)*.33
    leaves.setMatrixAt(i,new T.Matrix4().makeRotationY(a).scale(new T.Vector3(.42,.27,.34)).setPosition(x+r*Math.sin(a),y,-10.4+r*Math.cos(a)))
@@ -183,5 +226,5 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
  for(const [x,z] of [[0,0],[-14,6],[14,-10],[-12,-9],[14,4],[0,14]]){
   const light=new T.PointLight(0xffbb68,21,9,1.7);light.position.set(x,4.5,z);scene.add(light)
  }
- return {canopy,screens,sun}
+ return {upper,canopy,screens,sun}
 }
