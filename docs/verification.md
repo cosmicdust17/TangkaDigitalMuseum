@@ -33,8 +33,10 @@
 - c38800c 共享布局、通行搜索、程序纹样和净宽测试。
 - 2c3aeb0 弧墙、三排吊装、中央圆顶与展台、工艺台重排。
 - a711363 轨道观察、相机绕障、地图、交互屏、画布回点与取景修正。
-- 渲染优化及此次文档提交见 Git 历史。运行环境没有分阶段 Token 统计。
+- 464e51a 慢帧自适应与纹理重绘优化。c74eb35 交付指南与实景截图。运行环境没有分阶段 Token 统计。
 
 ## 部署核对
 
-本地验证工作流触发分支为 main，Vite 从仓库名生成路径。Git 推送预检通过。实际发布以[该仓库 Actions](https://github.com/cosmicdust17/TangkaDigitalMuseum/actions/workflows/deploy.yml)和[在线展馆](https://cosmicdust17.github.io/TangkaDigitalMuseum/)校验为准。
+已验证 main 上的 c74eb35 版本，[Pages 工作流 49802450002](https://github.com/cosmicdust17/TangkaDigitalMuseum/actions/runs/49802450002) 成功。Edge 实测[在线展馆](https://cosmicdust17.github.io/TangkaDigitalMuseum/) HTTP 200。加载 20 张标准图，初始没有请求高清图。依次切换 ①⑤⑥③⑦②④，点击悬挂区主画打开《千手观音宇宙形态》并确认高清图可用，浏览器未报告页面异常或 HTTP 失败。
+
+本地脚本 index-1PkmftGb.js 与线上 index-D2uJrhux.js 文件名不同。将 Vue 作用域标识和 Three.js 引用文件名归一化后，两份脚本内容一致。
