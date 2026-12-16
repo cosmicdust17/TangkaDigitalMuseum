@@ -124,3 +124,9 @@
 - 公网报告verification/expansion-online-results.json；本地生产报告verification/expansion-subpath-results.json；截图人工复核确认分类定位与选中作品无遮挡。
 - README、版权与API证据、进度及验收报告均同步更新；原平台未修改。低配实体GPU帧率及真实触屏仍未专项实测，不冒称已验证。
 - 本次仅提交验收脚本改进及发布记录，应用与图像不变；提交后继续跟进自动部署。
+
+## 七区重构 · 阶段 1
+
+已实现：记录原始结构、改造范围与通行草图，见 docs/plan.md。
+已验证：origin 为 cosmicdust17/TangkaDigitalMuseum，main 起点 d9557f8，初始状态干净。锁文件安装成功，公共数据 20 项。工作流按仓库名构建 Pages。
+待验证：实际空间净宽、渲染、回归及发布。
