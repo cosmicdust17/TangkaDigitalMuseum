@@ -1,118 +1,74 @@
 # 唐卡数字展馆 · Tangka Digital Museum
 
-独立运行的交互式三维唐卡展厅。传统藏式色彩与现代数字空间相结合。无需原平台、登录、数据库或后端。包含 20 件 The Met 开放馆藏，侧墙各8件、后方4件；图片完整等比展示。
+[在线展馆](https://cosmicdust17.github.io/TangkaDigitalMuseum/) · [展陈与动线](docs/plan.md) · [验收记录](docs/verification.md) · [发布工作流](https://github.com/cosmicdust17/TangkaDigitalMuseum/actions/workflows/deploy.yml)
 
-## 技术与功能
+在真实三维空间中浏览大都会艺术博物馆的 20 件开放馆藏。展馆独立运行，无需登录、数据库或后端。建筑、纹样、山景和教学道具均为数字展陈设计。点击作品可核对题名、年代、尺寸、材质、馆藏编号和原始来源。
 
-Vue 3、TypeScript、Vite、Three.js、OrbitControls、Raycaster。完整室内空间、多层画框及暖色灯具（最多6盏实时聚光灯复用）；自由观察、点击聚焦、高亮、档案面板、原始馆藏链接、复位、缩放和全屏。左侧作品索引可用键盘操作；触屏支持单指旋转、双指缩放和平移。拖动超过 6px 或多指操作不会触发作品点击。
+![全馆鸟瞰](docs/screenshots/0.jpg)
 
-展厅使用约625像素的本地标准图，详情按需载入最长2200像素的馆方原图压缩版本（尊重原始尺寸，不放大）。图像以两条并行队列渐进载入；侧栏图像懒加载；像素比最高 1.65，无实时阴影；尺寸自适应并在卸载时释放 Three.js 资源。无数据、图像失败、WebGL 初始化失败时有提示。
+## 参观顺序
 
-## 20件作品与五类题材
+| 展区 | 可以做什么 |
+| --- | --- |
+| [01 入口](docs/screenshots/1.jpg) | 从南门看向中央展台，沿金线进入 |
+| [02 环线](docs/screenshots/2.jpg) | 切换正俯视，查看中央曲墙、各支路与开口 |
+| [05 数字鉴赏](docs/screenshots/5.jpg) | 从[东侧开口](docs/screenshots/approach.jpg)看向两台斜屏，点击打开高清鉴赏 |
+| [06 文化资料](docs/screenshots/6.jpg) | 对照馆藏年代与材质，操作织架、绷布、起稿、研色、装裱五座教学台 |
+| [03 中央沉浸](docs/screenshots/3.jpg) | 环看层叠顶棚、圆台投影和曲面山景 |
+| [04 悬挂陈列](docs/screenshots/4.jpg) | 从三排吊轨之间选取作品，查看[藏品档案](docs/screenshots/8.jpg) |
+| [07 静观](docs/screenshots/7.jpg) | 在木质座席与弧形格栅之间观看《胜乐金刚坛城》 |
 
-坛城、佛陀、菩萨与女尊、护法、上师，每类4件。左侧选择题材会筛选作品索引与三维作品，并定位到对应陈列区域（侧墙题材定位首件作品，坛城展示后墙全组）；“初始视角”恢复全部20件。题材归类是本展馆的浏览组织方式，不宣称为馆方原始分类。
-
-详情新增馆方原文尺寸、入藏说明、工艺种类、材质词语解释和细节观看建议。结构化信息附馆方API及原始馆藏页；对未知颜料、针法、制作工时及专属文化寓意不作推断。布本绘画、缂丝、刺绣的差异由材料记录解释，不把通用知识当成单件作品的检测结论。
-
-## 三维空间与工艺观察
-
-扩建展厅包含分层藻井、悬挂灯具、柱础与柱头、入口格栅屏风、多组软垫坐凳、木质地板、地毯边饰及多层金色画框。两座工艺台展示织架经线、绷布结构和简化工具，均明确标注“教学示意模型”。它们由Three.js几何体生成，不是真实馆藏、历史建筑复原或某件作品的制作流程复原。
-
-地板接缝、墙饰及经线使用InstancedMesh减少重复绘制，20组灯具中复用最多6盏实时聚光灯，保留渐进图片载入及资源清理。
-
-## 本地运行
-
-Node.js 20.19+ 或 22，npm。所有命令在本目录执行：
-
-```powershell
-cd F:\code\Tangka-Digital-Museum
-npm install
-npm run dev
-```
-
-默认 http://127.0.0.1:5173/ ，端口占用时以终端显示为准。停止：在启动终端按 Ctrl+C。
-
-```powershell
-npm run build
-npm run preview
-```
-
-产物为 dist；预览默认 http://127.0.0.1:4173/ 。无需 .env 或密钥。
+![中央沉浸区](docs/screenshots/3.jpg)
+![悬挂展区](docs/screenshots/4.jpg)
+![数字鉴赏区](docs/screenshots/5.jpg)
 
 ## 操作
 
-左键拖动旋转、滚轮缩放、右键拖动平移。点击画作显示档案并平滑聚焦；Esc 或右上关闭可继续观察。顶部/右下复位，右下加减缩放。全屏需浏览器授权并由点击触发。小屏幕侧栏覆盖部分画布，关闭后继续完整观察。
+- 左键拖动旋转，滚轮缩放，右键拖动或 WASD 平移。触摸屏可单指旋转、双指缩放和平移。
+- 顶栏或平面图选择展区。用「全馆总览」或「初始视角」复位。平面图与馆藏目录均可收起。右上角切换全屏。
+- 单击画作或索引聚焦并打开档案。双击画作或点击鉴赏屏进入三维鉴赏器，滚轮放大局部。按 Esc 关闭。
+- 五个题材各四件。筛选会定位至首件匹配作品，切换展区恢复全部。工艺台和门内挂饰可点击，属于教学或文创模型。
 
-## 目录
+## 开发
 
-```text
-src/
-  App.vue                  界面与馆藏载入
-  components/ArtworkDetail.vue
-  museum/architecture.ts   建筑、材质与基础照明
-  museum/exhibits.ts        作品布局、标签与纹理队列
-  museum/Museum.ts          相机、鼠标拾取与资源生命周期
-  types.ts
-  style.css
-public/
-  artworks.json            独立馆藏数据
-  artworks/                20件作品的标准图及高清图
-  provenance/met-evidence.json  许可和原图校验证据
-.github/workflows/deploy.yml
-ATTRIBUTION.md
-PROJECT_PROGRESS_SUMMARY.md
-tests/                     浏览器验收
-verification/              验收结果与本地截图
-```
-
-## 馆藏与版权
-
-详见 [ATTRIBUTION.md](ATTRIBUTION.md)。图像及基础元数据按 The Met Open Access / CC0 使用；题名中文为编辑译名。年代、材质、地区、机构、编号来自馆方记录，作品专属文化寓意未核实时留空。没有将未经确认素材或全项目声明为开放许可。仅复制公开馆藏与图像，不包含原平台的代码、配置、用户数据或密钥。
-
-## GitHub 仓库与更新
-
-源码已推送至 [cosmicdust17/TangkaDigitalMuseum](https://github.com/cosmicdust17/TangkaDigitalMuseum)，本地 main 跟踪 origin/main。首次源码提交：459c419。用户已明确授权上传独立展馆源码与本项目收录的已核验CC0馆藏图像。
-
-**在线展馆：[https://cosmicdust17.github.io/TangkaDigitalMuseum/](https://cosmicdust17.github.io/TangkaDigitalMuseum/)**
-
-2026-11-17 已发布20件扩展版本，公网7组真实Edge/WebGL浏览器验收全部通过，报告见 verification/expansion-online-results.json（最初8件版本报告亦保留）。后续更新：
+使用 Node.js 20.19+ 或 22，Vue 3、TypeScript、Three.js、OrbitControls、Raycaster、Vite、Playwright。进入仓库根目录执行以下命令。
 
 ```powershell
-git status
-git add .
-git commit -m "Update Tangka Digital Museum"
-git push
+npm ci
+npm run dev
 ```
 
-执行前检查暂存内容，只包含独立项目。node_modules、dist、.env、编辑器配置、测试浏览器缓存及下载的未压缩原图均已排除。仓库原本为public，本次没有修改仓库可见性。
-
-## GitHub Pages
-
-1. 本仓库已启用 GitHub Actions 发布模式；重建仓库时在 Settings → Pages → Build and deployment → Source 选 GitHub Actions。
-2. 提交并推送 main，或在 Actions 手动运行 Deploy museum to GitHub Pages。
-3. 工作流使用 Node 22、npm ci、官方 configure-pages/upload-pages-artifact/deploy-pages，dist 上传并部署。
-4. 工作流根据实际仓库名设置 VITE_BASE_PATH 为 /仓库名/；本地默认相对路径 ./。所有图片、JSON、脚本和样式使用同一 base，无后端 API 或页面路由。仅 GitHub Pages 发布地址为真实在线地址，不预设或虚构。
-5. 部署成功后打开工作流输出的地址，验收图像、自由观察及详情。后续 main 的 push 自动更新。仓库名改变无需改代码；若改为账号根站点或自定义域名，将工作流 base 调整为 /。
-
-模拟仓库子路径构建：
+以终端给出的本机地址为准。构建和模拟 Pages 子路径时使用以下命令。
 
 ```powershell
 $env:VITE_BASE_PATH='/TangkaDigitalMuseum/'
 npm run build
-npm run preview
-# 停止预览后再清除：Remove-Item Env:VITE_BASE_PATH
-# 打开 http://127.0.0.1:4173/TangkaDigitalMuseum/
+npm run preview -- --port 4276 --strictPort
 ```
 
-## 自动验收
+另开终端，在已安装 Edge 的 Windows 机器上执行以下测试。其他平台可安装 Playwright Chromium 并省略频道设置。
 
 ```powershell
-$env:PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright"
-npx playwright install chromium
-npm test
-# 本机已有 Edge 可直接运行：
-$env:PLAYWRIGHT_CHANNEL="msedge"
-npm test
+$env:PLAYWRIGHT_CHANNEL='msedge'
+$env:MUSEUM_BASE_URL='http://127.0.0.1:4276/TangkaDigitalMuseum/'
+npx playwright test --reporter=list
 ```
 
-测试实际启动浏览器与 WebGL（无独立显卡的自动测试使用软件渲染），覆盖数据对应、选择切换、画布拾取、旋转/缩放/平移、复位和不同屏幕；与本机 GPU 性能评测分开看待。验收范围和限制见 PROJECT_PROGRESS_SUMMARY.md。本地开发版、生产子路径及公网版本均已有验收报告；硬件性能与触屏实机验证边界见进度记录。
+推送 main 后，原 GitHub Actions 工作流根据仓库名称设置 Vite base，构建并上传 dist 到 Pages。实际部署以对应提交的工作流与站点验收为准。
+
+## 数据和使用条件
+
+[逐件来源与授权](ATTRIBUTION.md)和[馆藏证据](public/provenance/met-evidence.json)记录 The Met Open Access 图像与基础数据的 CC0 1.0 依据。中文题名为编辑译名，五类题材属于策展分类。完整画作按原比例呈现，鉴赏墙的局部取样仅用于观察细节。高清图按需加载，未对缺失的专属寓意、配方或制作工时作推断。上述馆藏使用条件不扩展到项目其他内容。
+
+## 目录
+
+| 路径 | 职责 |
+| --- | --- |
+| public/artworks.json、public/artworks/ | 馆藏元数据、标准图及高清图 |
+| src/App.vue、src/components/ | 导航、筛选、档案、工艺体验和独立鉴赏 |
+| src/museum/layout.ts、WalkControls.ts | 共享坐标、通道检测、寻路、轨道控制和镜头过渡 |
+| src/museum/architecture.ts、paint.ts | 建筑、灯光、材质、程序纹样和投影 |
+| src/museum/exhibits.ts、Museum.ts | 陈列、贴图队列、拾取、按需重绘和资源释放 |
+| src/museum/crafts.ts、craftLessons.ts、ornaments.ts | 教具、课程与挂饰 |
+| tests/、docs/screenshots/ | 自动测试和生产网页截图 |
+| PROJECT_PROGRESS_SUMMARY.md | 分阶段修改、已验证事项和剩余问题 |
