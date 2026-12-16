@@ -62,23 +62,23 @@ export function textile(){
 }
 export function wall(){
  return paint(1024,512,c=>{
-  c.fillStyle='#2f2325';c.fillRect(0,0,1024,512)
+  c.fillStyle='#cbbca2';c.fillRect(0,0,1024,512)
   for(let x=0;x<1024;x+=128){
-   c.fillStyle='#140f17';c.fillRect(x,0,3,512)
-   c.fillStyle='#d697543b';c.fillRect(x+3,0,1,512)
-   gradient(c,x+64,40,130,412,'#e7964177')
-   gradient(c,x+64,512,135,120,'#ff9c4dc5')
+   c.fillStyle='#9f8a715b';c.fillRect(x,0,3,512)
+   c.fillStyle='#fff5dd91';c.fillRect(x+3,0,1,512)
+   gradient(c,x+64,40,130,412,'#fbecd17c')
+   gradient(c,x+64,512,135,120,'#ebc28552')
   }
-  noise(c,55000)
+  noise(c,14000)
  })
 }
 export function floor(){
  return paint(2048,2048,c=>{
-  c.fillStyle='#3d3334';c.fillRect(0,0,2048,2048)
-  noise(c,360000)
+  c.fillStyle='#bdac94';c.fillRect(0,0,2048,2048)
+  noise(c,52000)
   c.translate(1024,896);c.scale(48,48)
   for(let i=-21;i<24;i+=1.5){
-   c.lineWidth=.019;c.strokeStyle='#17161ca0'
+   c.lineWidth=.019;c.strokeStyle='#725d433b'
    c.beginPath();c.moveTo(i,-18);c.lineTo(i,25);c.moveTo(-21,i);c.lineTo(21,i);c.stroke()
    c.lineWidth=.009;c.strokeStyle='#ffe0b688';c.stroke()
   }
@@ -87,16 +87,16 @@ export function floor(){
    gradient(c,x,z,1.8,2,'#ffa14967')
   }
   for(const s of [-1,1])for(let i=-18;i<=18;i+=2){
-   gradient(c,i,s*13.6,2.5,2,'#ffa85089')
+   gradient(c,i,s*13.6,2.5,2,'#fff0cf73')
    gradient(c,s*19.6,i,2,2.8,'#ed914961')
   }
   for(const {x,z} of placements){
-   gradient(c,x,z+1,2.3,2.6,'#ffb95771')
-   gradient(c,x,z,1.9,.65,'#0c0610ce')
+   gradient(c,x,z+1,2.3,2.6,'#fff6df70')
+   gradient(c,x,z,1.9,.65,'#75594142')
   }
-  for(const [x,z] of [...tables,...desks,...seats])gradient(c,x,z,2,1.26,'#06040af5')
-  gradient(c,0,14,4,5,'#ffad538f')
-  gradient(c,0,0,7,7,'#ffb65988')
+  for(const [x,z] of [...tables,...desks,...seats])gradient(c,x,z,2,1.26,'#6351444d')
+  gradient(c,0,14,4,5,'#fff0bb7d')
+  gradient(c,0,0,7,7,'#fff1bc7a')
   c.lineCap=c.lineJoin='round'
   const line=(points:Point[])=>{c.beginPath();for(const p of points)c.lineTo(...p);c.stroke()}
   for(const [w,color] of [[.55,'#fb9b2820'],[.28,'#ffa63850'],[.12,'#ffc96388'],[.062,'#fff4c1']] as const){
@@ -127,6 +127,6 @@ export function mountains(){
    c.strokeStyle='#ffdfa7';c.lineWidth=j<2?6:2;c.stroke()
    gradient(c,540+j%2*1000,240+j*54,680,60,'#fff7d682')
   }
-  noise(c,65000)
+  noise(c,16000)
  })
 }

@@ -1,17 +1,33 @@
 export type Point = [number, number]
 export type XYZ = [number, number, number]
+export const porchZ=16.7
+export const mezzanineZone=8
+export const thresholdZone=9
+export const textileStudyZone=12
+export const kesiBay={left:-19.16,right:-4.57,bottom:.99,top:4.09,depth:.55}
+export const entranceCases=[
+ {left:4.53,right:8.82,bottom:1.22,top:4.08,depth:.82,ornament:0,objectY:2.39,objectZ:14.17,scale:1.72,rotation:.22},
+ {left:9.36,right:13.62,bottom:1.11,top:4.15,depth:1.08,ornament:1,objectY:2.47,objectZ:14.25,scale:1.81,rotation:-.18},
+ {left:14.17,right:19.11,bottom:1.22,top:3.98,depth:.73,ornament:3,objectY:2.34,objectZ:14.11,scale:1.75,rotation:.23}
+].map(bay=>({...bay,center:(bay.left+bay.right)/2}))
+const entrance:XYZ=[-8.25,2.25,32.2]
 type View = { name:string; eye:XYZ; aim:XYZ; marker:Point }
 export const views:View[] = [
- {name:'全馆总览',eye:[-8,32,33],aim:[0,0,1],marker:[0,0]},
- {name:'入口',eye:[0,2.25,22.7],aim:[0,2.35,5],marker:[0,14]},
+ {name:'全馆总览',eye:[-21,33,41],aim:[0,0,1],marker:[0,0]},
+ {name:'入口',eye:entrance,aim:[0,4.35,14.8],marker:[0,14]},
  {name:'环线',eye:[0,48,.1],aim:[0,0,0],marker:[-8.3,0]},
  {name:'沉浸',eye:[0,2.15,7.25],aim:[0,2.68,-1],marker:[0,0]},
  {name:'悬挂',eye:[13.1,2.45,12.85],aim:[14,3.3,3],marker:[14,3]},
  {name:'鉴赏',eye:[-12.8,2.35,11.35],aim:[-14,2.25,4.4],marker:[-14,7]},
  {name:'文化',eye:[-12,2.45,-2.7],aim:[-12,2.5,-12],marker:[-12,-10]},
- {name:'静观',eye:[13.1,2.15,-4.85],aim:[14,2,-12],marker:[14,-10]}
+ {name:'静观',eye:[13.1,2.15,-4.85],aim:[14,2,-12],marker:[14,-10]},
+ {name:'夹层视角',eye:[13.98,6.40,10.42],aim:[14,2.95,3.35],marker:[14,10.4]},
+ {name:'门廊',eye:[0,2.25,16.03],aim:[.9,3.9,1.6],marker:[0,16.03]},
+ {name:'长卷',eye:[16.30,2.30,7.92],aim:[19.82,2.60,3.62],marker:[18.35,7.4]},
+ {name:'文创展龛',eye:[1.3,2.24,-2.85],aim:[1.25,2.80,14],marker:[11.2,13.25]},
+ {name:'装裱工艺',eye:[-13.8,2.29,-1.42],aim:[-13.7,2.45,3.05],marker:[-13.8,2.75]}
 ]
-export const order=[1,5,6,3,4,7]
+export const order=[1,9,11,5,12,6,3,4,10,7,8]
 export const ring=8.3
 export const arcs=[
  {x:0,z:0,r:6.2,span:1.21},
@@ -25,8 +41,9 @@ export function polar({x,z,r}:typeof arcs[number],a:number,inset=0):Point{
 export const wallLines=arcs.map(arc=>Array.from({length:49},(_,i)=>polar(arc,arc.span*(i/24-1))))
 export const desks:Point[]=[[-15.65,6.25],[-12.35,6.25]]
 export const seats:Point[]=[[12,-8.2],[14,-7.45],[16,-8.2]]
-export const tables:Point[]=[[-18,-9.1],[-15,-11],[-12,-11.5],[-9,-11],[-6,-9.1]]
-export const entryPath:Point[]=[[0,22.7],[0,10.5],[-5,9],[-9,9],[-12.8,11.35]]
+export const tables:Point[]=[[-17.63,-8.45],[-15,-11],[-12,-11.5],[-9,-11],[-6.37,-8.45]]
+export const quietPlants:Point[]=[[10.72,-9.9],[17.28,-9.9]]
+export const entryPath:Point[]=[[entrance[0],entrance[2]],[0,23.4],[0,10.5],[-5,9],[-9,9],[-12.8,11.35]]
 export const branches:Point[][]=[
  [[0,14],[0,8.3],[0,4.5]],[[-4.98,6.64],[-6.5,9],[-12.8,9.9]],
  [[-8.3,0],[-12,0],[-12,-6]],[[7.6,3.34],[9,8.8],[14,9]],
@@ -46,7 +63,7 @@ for(const z of [.1,-4])for(const side of [-1,0,1])
 place([14,-12.65],0,3.1,2.6)
 for(const a of [-.64,0,.64])place(polar(arcs[1],a,.36),-a,2.65,2.85)
 for(const z of [-6.9,-3.65,-.4])place([-19.62,z],Math.PI/2)
-for(const x of [-12,-5,5,12])place([x,14.32],0,2.85)
+for(const x of [-12,-7.48,7.48,12])place([x,porchZ+.34],0,2.70)
 
 type Barrier={x:number;z:number;dx:number;dz:number;length2:number;r:number}
 const barriers:Barrier[]=[]
@@ -58,18 +75,21 @@ for(const line of wallLines)line.slice(1).forEach((p,i)=>block(line[i],p))
 for(const side of [-1,1]){
  block([20*side,-14],[20*side,14])
  block([2.35*side,14],[20*side,14],.38)
+ block([3.95*side,porchZ],[20*side,porchZ],.35)
+ for(const x of [3.99,19.98])block([x*side,14],[x*side,porchZ],.29)
+ block([3.69*side,19.58],[3.69*side,19.58],.30)
 }
 block([-20,-14],[20,-14])
 block([0,0],[0,0],1.72)
 for(const [x,z] of [...desks,...tables])block([x-.78,z],[x+.78,z],.82)
 for(const p of seats)block(p,p,.72)
-for(const p of [[10.3,-10.4],[17.8,-10.4]] as Point[])block(p,p,.95)
+for(const p of [...quietPlants,[10.98,12.33],[17.02,12.33]] as Point[])block(p,p,.95)
 for(const {x,z,yaw,h} of placements){
  const w=h*.46+.22,dx=w*Math.cos(yaw),dz=-w*Math.sin(yaw)
  block([x-dx,z-dz],[x+dx,z+dz],.18)
 }
 export function free(x:number,z:number,pad=.34){
- if(Math.abs(x)>19.65||z< -13.7||z>23)return false
+ if(Math.abs(x)>19.65||z< -13.7||z>34.75)return false
  return barriers.every(b=>{
   const u=x-b.x,v=z-b.z
   if(Math.abs(u)>Math.abs(b.dx)+pad+b.r||Math.abs(v)>Math.abs(b.dz)+pad+b.r)return true
@@ -86,7 +106,7 @@ export function clearLine(a:Point,b:Point,pad=.34){
 const grid:Point[]=[]
 export function route(from:Point,to:Point):Point[]{
  if(clearLine(from,to))return [from,to]
- if(!grid.length)for(let x=-19.5;x<=19.5;x+=.5)for(let z=-13.5;z<=23;z+=.5)
+ if(!grid.length)for(let x=-19.5;x<=19.5;x+=.5)for(let z=-13.5;z<=34.5;z+=.5)
   if(free(x,z,.39))grid.push([x,z])
  const dist=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
  const id=([x,z]:Point)=>200*x+2*z

@@ -1,15 +1,17 @@
 import * as T from 'three'
-import {arcs,desks,polar,seats,tables} from './layout'
+import {arcs,desks,polar,seats,tables,quietPlants} from './layout'
 import {paint,medallion,textile,floor,wall,mountains} from './paint'
 import type {Exhibit} from './exhibits'
+import { museumShell, mezzanine } from './shell'
+import { addWallExhibitions } from './wallExhibitions'
+import { interiorEntrance } from './entranceGallery'
 
-const tau=Math.PI*2
-export function architecture(scene:T.Scene,exhibits:Exhibit[]){
+export function architecture(scene:T.Scene,exhibits:Exhibit[],onTexture:()=>void){
  const gold=new T.MeshStandardMaterial({color:0xc9a34a,metalness:.52,roughness:.34})
- const wood=new T.MeshStandardMaterial({color:0x46352c,roughness:.65})
+ const wood=new T.MeshStandardMaterial({color:0x816b58,roughness:.65})
  const red=new T.MeshStandardMaterial({color:0x8f2d2d})
  const blue=new T.MeshStandardMaterial({color:0x203746})
- const glow=new T.MeshBasicMaterial({color:0xffdb95})
+ const glow=new T.MeshBasicMaterial({color:0xe5c69c})
  const glass=new T.MeshStandardMaterial({color:0x10202a,metalness:.36,roughness:.19})
  const surface=(map:T.Texture)=>new T.MeshBasicMaterial({map,side:T.DoubleSide})
  const fabric=surface(textile()),mural=surface(wall()),pattern=surface(medallion())
@@ -42,9 +44,8 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
   const ribs=new T.InstancedMesh(cube,gold,points.length)
   points.forEach((p,i)=>ribs.setMatrixAt(i,p));scene.add(ribs)
  }
- const upper:T.Mesh[]=[]
- const ceiling=mesh(scene,new T.PlaneGeometry(40,28),new T.MeshBasicMaterial({color:0x241c1b}),0,6.96,0)
- ceiling.rotation.x=Math.PI/2
+ const roof=museumShell(scene,pattern)
+ mezzanine(scene)
  // Low level halo around the plinth, with the light fading into the patterned floor.
  const halo=surface(paint(512,512,c=>{
   const g=c.createRadialGradient(256,256,0,256,256,256)
@@ -55,7 +56,7 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
  disk(scene,halo,2.5,.025)
  // Keep world-space tile coordinates continuous across the entrance threshold.
  const pavingMat=new T.MeshStandardMaterial({map:floor(),roughness:.58,metalness:.12})
- for(const [width,depth,z] of [[40.4,28.4,0],[40.4,4.8,16.6],[8,4.8,21.4]]){
+ for(const [width,depth,z] of [[40.4,28.4,0],[40.4,4.8,16.6]]){
   const geo=new T.PlaneGeometry(width,depth)
   const {uv,position}=geo.attributes
   for(let i=0;i<uv.count;i++)
@@ -64,28 +65,18 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
   paving.rotation.x=-Math.PI/2;paving.receiveShadow=true
  }
  box(scene,wood,0,-.22,16.6,40.4,.42,4.8)
- box(scene,wood,0,-.22,21.4,8,.42,4.8)
  box(scene,wood,0,-.22,0,40.55,.42,28.55)
- for(const [x,z,w,angle] of [[0,-14,40,0],[-20,0,28,Math.PI/2],[20,0,28,-Math.PI/2],[-11.2,14,17.6,Math.PI],[11.2,14,17.6,Math.PI]]){
+ for(const [x,z,w,angle] of [[0,-14,40,0],[-20,0,28,Math.PI/2],[20,0,28,-Math.PI/2]]){
   const g=new T.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle
-  upper.push(box(g,wood,0,6.12,0,w,1.66,.21))
+  box(g,wood,0,5.66,0,w,.58,.22)
   box(g,glow,0,5.37,0,w,.055,.23)
   box(g,mural,0,2.65,0,w,5.3,.28)
   for(const y of [.18,4.38,5.26])box(g,gold,0,y,0,w,.09,.37)
   for(const y of [.28,4.48])box(g,glow,0,y,0,w,.045,.38)
   for(let i=0;i<4;i++)box(g,fabric,(i-1.5)*w/4,4.88,0,w/4,.63,.35)
  }
- for(const s of [-1,1]){
-  const x=2.48*s
-  box(scene,red,x,2.54,14,.56,5.08,.84)
-  for(const y of [.23,.5,3.92,4.16,4.98])box(scene,gold,x,y,14,.75,.13,1)
-  for(const dx of [-.2,.2])box(scene,glow,x+dx,2.18,14.43,.032,3.4,.05)
-  const p=panel(scene,fabric,x,2.2,14.46,3.3,.37);p.rotation.z=Math.PI/2
- }
- upper.push(box(scene,wood,0,6.06,14,5,1.8,.29))
- box(scene,red,0,4.62,14,5.9,1.18,1)
- for(const y of [4,5.17])box(scene,glow,0,y,14,6.1,.07,1.08)
- panel(scene,sign('唐 卡 数 字 展 馆','T A N G K A    /    D I G I T A L    M U S E U M'),0,4.6,14.52,5.2,.92)
+ const entranceArt=interiorEntrance(scene,mural,onTexture)
+ panel(scene,sign('唐卡数字展馆','TANGKA DIGITAL MUSEUM'),0,4.61,15.06,4.48,.39)
 
  // Curved layers share the same radius and arc as the plan and collision segments.
  arcs.forEach((a,i)=>{
@@ -100,53 +91,44 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
    return mesh(scene,g,m,a.x,y,a.z)
   }
   arc(mural,0,2.58,5.16);arc(mural,-.16,2.58,5.16)
-  for(const y of [.36,4.82]){
-   arc(fabric,.015,y,.53);arc(fabric,-.18,y,.53)
-   for(const dy of [-.29,.29])arc(glow,.04,y+dy,.045)
+  if(i===3){
+   for(const y of [.36,4.82]){
+    arc(fabric,.015,y,.53);arc(fabric,-.18,y,.53)
+    for(const dy of [-.29,.29])arc(glow,.04,y+dy,.045)
+   }
+  }else{
+   for(const y of [.28,4.86]){
+    arc(mural,.018,y,.34);arc(mural,-.175,y,.34)
+    for(const dy of [-.16,.16])arc(gold,.026,y+dy,.031)
+   }
   }
+  if(i===0)arc(fabric,.039,4.91,.28)
   const cap=new T.RingGeometry(a.r-.08,a.r+.2,80,1,Math.PI/2-a.span,2*a.span)
   const rim=mesh(scene,cap,gold,a.x,5.17,a.z);rim.rotation.x=-Math.PI/2
   for(const angle of [-a.span,a.span]){
    const [x,z]=polar(a,angle)
-   drum(scene,red,.21,2.6,5.2,x,z)
+   drum(scene,i===3?red:wood,.21,2.6,5.2,x,z)
    for(const y of [.25,.55,4.55,4.95])drum(scene,gold,.245,y,.12,x,z)
   }
   if(i===0)arc(surface(mountains()),.065,2.58,3.76)
-  if(i===3||i===1){
+  if(i===1||i===3){
    const list:T.Matrix4[]=[]
    for(let j=-34;j<=34;j++){
-    const angle=j*a.span/35
     if(i===3&&Math.abs(j)<10)continue
+    const angle=j*a.span/35
     const [x,z]=polar(a,angle,.09)
     list.push(new T.Matrix4().makeRotationY(-angle).scale(new T.Vector3(.042,3.8,.075)).setPosition(x,2.57,z))
    }
    fins(list)
   }
  })
- // Cross beams carry the three rail runs; the front row steps back at centre.
- for(const x of [10.55,14,17.45]){
-  box(scene,wood,x,6.08,.81,.18,.21,10.7)
-  for(const z of [-4,.1,5.65])box(scene,gold,x,6.55,z,.055,.86,.055)
- }
- const canopy=new T.Group();scene.add(canopy)
  disk(scene,pattern,4.55,.018)
  for(const [r,y,h,m] of [[1.72,.11,.19,gold],[1.58,.24,.1,glow],[1.6,.62,.7,wood],[1.65,.93,.08,glow],[1.7,1,.1,gold]] as const)
   drum(scene,m,r,y,h)
  disk(scene,pattern,1.68,1.06)
- // Layered convex crown and recessed patterned soffit.
- for(let j=0;j<5;j++){
-  const r=5.22-j*.88,y=5.41+j*.32
-  drum(canopy,j%2?red:blue,r,y,.29)
-  drum(canopy,glow,r+.014,y-.096,.052)
-  drum(canopy,gold,r+.03,y+.095,.085)
-  disk(canopy,pattern,r,y+.151)
- }
- disk(canopy,pattern,5.21,5.258)
- for(const r of [1.3,3.45,4.86,5.14]){
-  const rim=mesh(canopy,new T.TorusGeometry(r,.038,8,112),glow,0,5.22,0)
-  rim.rotation.x=Math.PI/2
- }
- const screens:T.Mesh[]=[]
+
+ const wallExhibitions=addWallExhibitions(scene,exhibits,entranceArt,onTexture)
+ const screens=wallExhibitions.screens
  function projection(parent:T.Object3D,index:number,x:number,y:number,z:number,h:number,detail=false){
   const e=exhibits[index],w=h*e.artwork.width/e.artwork.height
   const o=panel(parent,e.image.material,x,y,z,w,h)
@@ -188,7 +170,21 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
  panel(scene,sign('06    历 代 唐 卡 与 绘 制 工 艺','THE MET    /    DATES & MATERIALS'),-12,5.3,-12.24,6.6,1.03)
  tables.forEach(([x,z],i)=>{
   const e=exhibits[[3,5,6,0,19][i]],a=e.artwork
-  const g=new T.Group();g.position.set(x,3.52,z-.86);scene.add(g)
+  const endBoard=i===0||i===tables.length-1
+  const width=endBoard?2.64:2.89,height=width*1.95/2.89
+  const g=new T.Group()
+  g.position.set(x,3.52,z-.86)
+  if(endBoard){
+   const wall=arcs[2]
+   const angle=Math.atan2(x-wall.x,wall.z-g.position.z)
+   // Check the outer corners of the board, not just its centre, against the curve.
+   const wallClearance=.34,backDepth=.11
+   const safeRadius=Math.sqrt((wall.r-wallClearance)**2-(width/2)**2)-backDepth
+   const [boardX,boardZ]=polar(wall,angle,wall.r-safeRadius)
+   g.position.set(boardX,4.17,boardZ)
+   g.rotation.y=-angle
+  }
+  scene.add(g)
   const plaque=paint(768,508,c=>{
    c.fillStyle='#f2e6cf';c.fillRect(0,0,768,508)
    c.fillStyle='#8f2d2d';c.font='bold 49px SimSun';c.fillText(a.title,32,75,710)
@@ -208,23 +204,23 @@ export function architecture(scene:T.Scene,exhibits:Exhibit[]){
   const cushion=mesh(scene,new T.SphereGeometry(.72,36,18),new T.MeshStandardMaterial({color:0xd2aa78}),x,.64,z)
   cushion.scale.y=.24
  }
- for(const x of [10.3,17.8]){
-  drum(scene,wood,.8,.29,.55,x,-10.4);drum(scene,gold,.83,.55,.06,x,-10.4)
+ for(const [x,z] of quietPlants){
+  drum(scene,wood,.8,.29,.55,x,z);drum(scene,gold,.83,.55,.06,x,z)
   const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.MeshStandardMaterial({color:0x365e46,flatShading:true}),75)
   for(let i=0;i<75;i++){
    const y=.9+(i%7)*.37,a=i*2.4,r=(3.9-y)*.33
-   leaves.setMatrixAt(i,new T.Matrix4().makeRotationY(a).scale(new T.Vector3(.42,.27,.34)).setPosition(x+r*Math.sin(a),y,-10.4+r*Math.cos(a)))
+   leaves.setMatrixAt(i,new T.Matrix4().makeRotationY(a).scale(new T.Vector3(.42,.27,.34)).setPosition(x+r*Math.sin(a),y,z+r*Math.cos(a)))
   }
-  scene.add(leaves);drum(scene,wood,.15,1.75,2.5,x,-10.4)
+  scene.add(leaves);drum(scene,wood,.15,1.75,2.5,x,z)
  }
- scene.add(new T.HemisphereLight(0xfff0dc,0xb99880,1.56))
- const sun=new T.DirectionalLight(0xffdfad,2.08)
+ scene.add(new T.HemisphereLight(0xf9f4e8,0xb1a08b,1.85))
+ const sun=new T.DirectionalLight(0xffebcd,1.72)
  sun.position.set(-8,18,10);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-25,right:25,top:24,bottom:-24,near:.1,far:64})
- sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.025;sun.shadow.bias=-.0003
+ sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025;sun.shadow.bias=-.0003
  scene.add(sun)
- for(const [x,z] of [[0,0],[-14,6],[14,-10],[-12,-9],[14,4],[0,14]]){
-  const light=new T.PointLight(0xffbb68,21,9,1.7);light.position.set(x,4.5,z);scene.add(light)
+ for(const [x,z] of [[0,0],[-14,6],[14,-10],[-12,-9],[14,4]]){
+  const light=new T.PointLight(0xffd8a7,12,9,1.7);light.position.set(x,4.5,z);scene.add(light)
  }
- return {upper,canopy,screens,sun}
+ return {roof,screens,sun,entranceArt,wallExhibitions}
 }

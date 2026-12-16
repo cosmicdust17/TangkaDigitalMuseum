@@ -5,3 +5,11 @@ export interface Artwork {
  cultural_meaning: string; source_url: string; image_rights: string; category: string; width: number; height: number;
 }
 export const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`
+
+export interface ArtworkRegion {
+ left:number
+ top:number
+ width:number
+ height:number
+ title:string
+}

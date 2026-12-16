@@ -1,52 +1,124 @@
 import * as T from 'three'
-import type { Artwork } from '../types'
-import { assetUrl } from '../types'
-import { categoryLabel } from '../categories'
+import { assetUrl, type Artwork } from '../types'
 import { placements,distanceFor } from './layout'
-export interface Exhibit { artwork: Artwork; group: T.Group; image: T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>; frame: T.Mesh; focus: T.Vector3; target:T.Vector3 }
-export function createExhibits(scene:T.Scene, artworks:Artwork[]):Exhibit[] {
- const brass=new T.MeshStandardMaterial({color:0xc39a56,metalness:.6,roughness:.33})
- const wire=new T.MeshStandardMaterial({color:0xfad49e,metalness:.65})
- const protector=new T.MeshStandardMaterial({color:0xd5ecff,transparent:true,opacity:.044,depthWrite:false,roughness:.54})
- const bar=new T.BoxGeometry()
- return artworks.map((artwork,i)=>{
-  const group=new T.Group()
-  const {x,y,z,h,yaw,suspended}=placements[i],w=h*artwork.width/artwork.height
-  group.position.set(x,y,z);group.rotation.y=yaw
-  function beam(dx:number,dy:number,dz:number,width:number,height:number,depth:number,m:T.Material){
-   const o=new T.Mesh(bar,m);o.scale.set(width,height,depth);o.position.set(dx,dy,dz);group.add(o)
+import { paint } from './paint'
+
+export interface Exhibit {
+ artwork:Artwork
+ group:T.Group
+ image:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>
+ highlight:T.Mesh
+ focus:T.Vector3
+ target:T.Vector3
+}
+
+function silkMaterial(){
+ const map=paint(512,512,c=>{
+  const grad=c.createLinearGradient(0,0,512,0)
+  for(const [stop,rgba] of [[0,'#f3ddae53'],[.08,'#fcf9ec90'],[.36,'#e9e8d24a'],[.62,'#fff9e15e'],[.86,'#fff9e69e'],[1,'#d9c9a454']] as const)
+   grad.addColorStop(stop,rgba)
+  c.fillStyle=grad;c.fillRect(0,0,512,512)
+  for(let i=0;i<512;i+=4){
+   c.fillStyle=i%8?'#fffbed3b':'#b7aa8b42';c.fillRect(i,0,1,512)
+   c.fillStyle='#fffdef34';c.fillRect(0,i,512,1)
   }
-  if(suspended){
-   const rail=5.9-y
-   beam(0,rail,0,3.65,.13,.15,brass)
-   beam(0,rail-.09,0,w+.48,.04,.045,new T.MeshBasicMaterial({color:0xffdf96}))
-   beam(0,0,.15,w+.58,h+.58,.026,protector)
-   for(const s of [-1,1]){
-    beam(s*(w/2+.23),(rail-h/2-.3)/2,0,.029,rail+h/2+.3,.029,wire)
-    beam(s*(w/2+.29),0,.166,.018,h+.59,.018,brass)
-    beam(0,s*(h/2+.29),.166,w+.58,.018,.018,brass)
-    beam(0,s*(h/2+.24),0,w+.69,.076,.1,brass)
-   }
-  }
-  const frame=new T.Mesh(new T.BoxGeometry(w+.24,h+.24,.16),new T.MeshStandardMaterial({color:0xae8550,metalness:.65,roughness:.36}))
-  frame.castShadow=true;group.add(frame)
-  const outer=new T.Mesh(new T.BoxGeometry(w+.38,h+.38,.12),new T.MeshStandardMaterial({color:0x422423,roughness:.7}));outer.position.z=-.08;group.add(outer)
-  const rim=new T.Mesh(new T.BoxGeometry(w+.29,h+.29,.06),new T.MeshStandardMaterial({color:0x8a623b,metalness:.5,roughness:.4}));rim.position.z=-.035;group.add(rim)
-  const mount=new T.Mesh(new T.PlaneGeometry(w+.10,h+.10),new T.MeshStandardMaterial({color:0x351c18}));mount.position.z=.087;group.add(mount)
-  const image=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:0x34434a}));image.position.z=.095;image.userData.id=artwork.id;group.add(image)
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=160
-  const ctx=canvas.getContext('2d')!;ctx.fillStyle='#182630';ctx.fillRect(0,0,1024,160);ctx.fillStyle='#e5d1ad';ctx.font='34px serif';ctx.fillText(`${String(i+1).padStart(2,'0')}  ${artwork.title}`,30,60,960);ctx.font='23px sans-serif';ctx.fillStyle='#b5b5b0';ctx.fillText(`${categoryLabel(artwork.category)} · ${artwork.period}`,30,108,960)
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
-  const label=new T.Mesh(new T.PlaneGeometry(2.4,.375),new T.MeshBasicMaterial({map}));label.position.set(0,-h/2-.49,.10);group.add(label)
-  scene.add(group);group.updateMatrixWorld(true)
-  return {artwork,group,image,frame,focus:group.localToWorld(new T.Vector3(0,.05,distanceFor(i))),target:group.localToWorld(new T.Vector3(0,0,0))}
+  c.strokeStyle='#fff6debd';c.lineWidth=2;c.strokeRect(3,2,506,508)
+  c.strokeStyle='#bf9e5d65';c.lineWidth=1;c.strokeRect(9,6,494,500)
+ })
+ return new T.MeshBasicMaterial({
+  map,side:T.DoubleSide,transparent:true,opacity:.84,depthWrite:false,forceSinglePass:true
  })
 }
-export function textureQueue(exhibits:Exhibit[], onProgress:(n:number)=>void, onError:(title:string)=>void) {
- let disposed=false; let count=0
- const loader=new T.TextureLoader()
- // Two simultaneous decodes keep first paint responsive; remaining works load progressively.
- const pending=[...exhibits].sort((a,b)=>b.group.position.z-a.group.position.z)
- async function worker(){while(pending.length&&!disposed){const e=pending.shift()!;try{const t=await loader.loadAsync(assetUrl(e.artwork.image));if(disposed){t.dispose();return}t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e.image.material.map=t;e.image.material.color.set(0xffffff);e.image.material.needsUpdate=true}catch{if(!disposed)onError(e.artwork.title)}if(!disposed)onProgress(++count)}}
- void worker();void worker();return ()=>{disposed=true}
+
+export function createExhibits(scene:T.Scene,artworks:Artwork[]):Exhibit[]{
+ const silk=silkMaterial()
+ const brass=new T.MeshStandardMaterial({color:0xb1935f,metalness:.45,roughness:.43})
+ const wire=new T.MeshBasicMaterial({color:0xb09d7a})
+ const frameMat=new T.MeshStandardMaterial({color:0x917455,roughness:.62})
+ const mount=new T.MeshBasicMaterial({color:0xe5d9c4})
+ const halo=new T.MeshBasicMaterial({color:0xf5d38d,side:T.DoubleSide,transparent:true,opacity:.79,depthWrite:false})
+ const bar=new T.BoxGeometry()
+ const plain=artworks.findIndex(a=>a.id==='met-37831'),arrival=artworks.findIndex(a=>a.id==='met-72419')
+ return artworks.map((artwork,i)=>{
+  const index=plain>=0&&arrival>=0?(i===arrival?plain:i===plain?arrival:i):i
+  const {x,y,z,h,yaw,suspended}=placements[index]
+  const w=h*artwork.width/artwork.height
+  const group=new T.Group()
+  group.position.set(x,y,z);group.rotation.y=yaw
+  function beam(dx:number,dy:number,dz:number,width:number,height:number,depth:number,m:T.Material){
+   const o=new T.Mesh(bar,m)
+   o.scale.set(width,height,depth);o.position.set(dx,dy,dz);group.add(o)
+   return o
+  }
+  let imageZ=.076
+  if(suspended){
+   const fabric=new T.Mesh(new T.PlaneGeometry(w+.52,h+.56),silk)
+   group.add(fabric)
+   const top=h/2+.28,bottom=-top,ceiling=6.91-y
+   for(const yy of [top,bottom])beam(0,yy,0,w+.57,.026,.028,brass)
+   for(const side of [-1,1]){
+    const xx=side*(w/2+.21)
+    beam(xx,(top+ceiling)/2,0,.014,ceiling-top,.014,wire)
+    beam(xx,ceiling-.015,0,.065,.05,.065,brass)
+   }
+   imageZ=.012
+  }else{
+   beam(0,0,-.025,w+.25,h+.25,.17,frameMat).castShadow=true
+   beam(0,0,.063,w+.13,h+.13,.018,mount)
+  }
+  const image=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({
+   color:0xe6d9c2,side:suspended?T.DoubleSide:T.FrontSide
+  }))
+  image.position.z=imageZ;image.userData.id=artwork.id;group.add(image)
+  const outline=new T.Shape()
+  const inset=.045,outer=.085
+  outline.moveTo(-w/2-outer,-h/2-outer);outline.lineTo(w/2+outer,-h/2-outer)
+  outline.lineTo(w/2+outer,h/2+outer);outline.lineTo(-w/2-outer,h/2+outer);outline.closePath()
+  const hole=new T.Path()
+  hole.moveTo(-w/2-inset,-h/2-inset);hole.lineTo(-w/2-inset,h/2+inset)
+  hole.lineTo(w/2+inset,h/2+inset);hole.lineTo(w/2+inset,-h/2-inset);hole.closePath()
+  outline.holes.push(hole)
+  const highlight=new T.Mesh(new T.ShapeGeometry(outline),halo)
+  highlight.position.z=imageZ+.005;highlight.visible=false;group.add(highlight)
+  scene.add(group);group.updateMatrixWorld(true)
+  const distance=distanceFor(index)
+  const focus=group.localToWorld(new T.Vector3(0,.05,distance))
+  return {artwork,group,image,highlight,focus,target:group.position.clone()}
+ })
 }
+
+export function textureQueue(exhibits:Exhibit[],camera:T.PerspectiveCamera,onLoad:()=>void,onError:(title:string)=>void){
+ let disposed=false
+ const loader=new T.TextureLoader()
+ const urgent=new Set<string>()
+ const pending=[...exhibits]
+ const look=new T.Vector3(),offset=new T.Vector3()
+ function priority(exhibit:Exhibit){
+  if(urgent.has(exhibit.artwork.id))return -1000
+  if(!exhibit.group.visible)return 1000
+  offset.copy(exhibit.target).sub(camera.position)
+  const distance=offset.length()
+  return distance+(1-offset.normalize().dot(look))*14
+ }
+ async function worker(){
+  while(pending.length&&!disposed){
+   camera.getWorldDirection(look)
+   pending.sort((a,b)=>priority(a)-priority(b))
+   const exhibit=pending.shift()!
+   try{
+    const texture=await loader.loadAsync(assetUrl(exhibit.artwork.image))
+    if(disposed){texture.dispose();return}
+    texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4
+    exhibit.image.material.map=texture;exhibit.image.material.color.set(0xffffff)
+    exhibit.image.material.needsUpdate=true
+    onLoad()
+   }catch{if(!disposed)onError(exhibit.artwork.title)}
+  }
+ }
+ const start=requestAnimationFrame(()=>{void worker();void worker()})
+ return {
+  stop(){disposed=true;cancelAnimationFrame(start)},
+  prioritize(id:string){urgent.add(id)}
+ }
+}
+

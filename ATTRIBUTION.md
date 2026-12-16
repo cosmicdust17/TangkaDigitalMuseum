@@ -1,6 +1,6 @@
 # 素材来源与使用条件
 
-本展馆仅包含 The Metropolitan Museum of Art 的 20 件 Open Access 公版作品图像与基础元数据。许可依据：[The Met Open Access](https://www.metmuseum.org/hubs/open-access)、[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。2026-11-17 逐一访问原始作品页并核对公版标识；原 API 快照的 isPublicDomain=true。结构化许可证据见 public/provenance/met-evidence.json。
+本展馆的唐卡目录包含 The Metropolitan Museum of Art 的 20 件 Open Access 公版作品图像与基础元数据。许可依据：[The Met Open Access](https://www.metmuseum.org/hubs/open-access)、[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。2026-11-17 逐一访问原始作品页并核对公版标识；原 API 快照的 isPublicDomain=true。结构化许可证据见 public/provenance/met-evidence.json。
 
 图片从原项目 assets/thangka/met/standard 只读复制，复制前逐一核对 SHA256。图像保持原始比例与完整内容，不裁切、不拉伸；展厅使用现有 web-large 标准清晰度图像；详情图于2026-11-17从各作品 primaryImage 官方地址另行下载，最长边限制2200px、JPEG质量88，保留完整内容与比例，不放大原图。详情图最长边不超过2200px，逐件尺寸见许可证据；met-37820馆方原图900px，保持原尺寸。处理参数、输出尺寸、原始与输出SHA256均记录在许可证据的 detail_image 字段。中文题名为原项目编辑译名，非馆方官方中文定名。文化寓意无可靠专属依据时留空。不复制馆方长篇叙述文本；description 仅由结构化元数据整理。
 
@@ -48,3 +48,7 @@
 | met-38006 | Portrait of the Indian Monk Atisha | 1993.479 | [The Met](https://www.metmuseum.org/art/collection/search/38006) | CC0 1.0 |
 
 全部20件的题材说明、尺寸与入藏资料均由CC0结构化馆藏记录整理；未复制原项目限制外部传播的文化解说文档。材质词语解释与观看提示为编辑性说明，不是检测结论，不推定未记录的工序。两座工艺台、织架、绷布和工具均为程序生成的教学示意，不是被收录馆藏、文物复制品或历史复原。新增原图来源、处理尺寸及SHA256逐件见public/provenance/met-evidence.json。
+
+## 门厅缂丝图像
+
+- 《八吉祥经夹》，18 世纪，The Metropolitan Museum of Art，馆藏编号 2012.559。馆方标明 Public Domain。展厅使用馆方开放的完整照片，1200 × 373 像素。SHA256 `b9401f7fae9020cd000eb01a468af865340376486a082d0cb60a7a064e753fd7`。[馆藏档案](https://www.metmuseum.org/art/collection/search/78284) · [馆方图像](https://collectionapi.metmuseum.org/api/collection/v1/iiif/78284/2316392/main-image)

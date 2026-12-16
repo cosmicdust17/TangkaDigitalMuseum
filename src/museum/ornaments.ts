@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { entranceCases } from './layout'
+import { paint } from './paint'
 
 const source = 'https://www.metmuseum.org/art/collection/search/78284'
 export const ornaments = [
@@ -10,11 +12,32 @@ export const ornaments = [
  { name:'海螺金坠', motif:'右旋海螺', meaning:'教法之声', story:'右旋海螺是八吉祥之一。海螺也可作号角，螺号清亮而传远的声音常用来比喻教法传播。', design:'螺旋外壳收向尖端，金属口缘沿开口包边，吊耳由嵌入贝壳肩部的金属座承托。', source }
 ]
 
-export function createOrnament(index:number){
+function studioReflection(){
+ const map=paint(384,192,c=>{
+  const tone=c.createLinearGradient(0,0,0,192)
+  tone.addColorStop(0,'#dfd5c4');tone.addColorStop(.36,'#99978d')
+  tone.addColorStop(.63,'#4a4843');tone.addColorStop(1,'#292b2a')
+  c.fillStyle=tone;c.fillRect(0,0,384,192)
+  for(const [x,y,w,h,bright] of [[65,48,46,56,'#fff5dc'],[228,64,20,58,'#dae5e5'],[311,42,37,31,'#fff2de']] as const){
+   c.save();c.translate(x,y);c.scale(w,h)
+   const glow=c.createRadialGradient(0,0,.16,0,0,1)
+   glow.addColorStop(0,bright);glow.addColorStop(.54,bright+'bc');glow.addColorStop(1,bright+'00')
+   c.fillStyle=glow;c.fillRect(-1,-1,2,2);c.restore()
+  }
+ })
+ map.mapping=T.EquirectangularReflectionMapping
+ return map
+}
+
+export function createOrnament(index:number,environment=studioReflection()){
  const group=new T.Group()
- const brass=new T.MeshStandardMaterial({color:0xd6a358,metalness:.68,roughness:.33})
- const enamel=new T.MeshStandardMaterial({color:[0xb34143,0x326b93,0xb13343,0x308d81,0xe2caa0][index],metalness:.22,roughness:.32})
- const pale=new T.MeshStandardMaterial({color:0xf1d8a1,metalness:.21,roughness:.39})
+ const brass=new T.MeshStandardMaterial({color:0xcca371,metalness:.76,roughness:.31,envMap:environment,envMapIntensity:.85})
+ const enamel=new T.MeshPhysicalMaterial({
+  color:[0x963844,0x245976,0x9c3849,0x26736a,0xe8cd9c][index],
+  metalness:.16,roughness:.23,clearcoat:.57,clearcoatRoughness:.19,envMap:environment,envMapIntensity:.82
+ })
+ const pale=new T.MeshPhysicalMaterial({color:0xf3dfb3,metalness:.18,roughness:.26,clearcoat:.26,envMap:environment,envMapIntensity:.70})
+ const rose=new T.MeshPhysicalMaterial({color:0xbf7066,metalness:.12,roughness:.23,clearcoat:.49,envMap:environment,envMapIntensity:.78})
  function add(geometry:T.BufferGeometry,material:T.Material,x=0,y=0,z=0){
   const mesh=new T.Mesh(geometry,material);mesh.position.set(x,y,z);group.add(mesh);return mesh
  }
@@ -37,28 +60,89 @@ export function createOrnament(index:number){
   return base
  }
  if(index===0){
-  // A rear plate reaches the upper petal and carries the eyelet.
-  add(new T.CylinderGeometry(.296,.296,.025,48),brass,0,0,-.019).rotation.x=Math.PI/2
-  for(let layer=0;layer<2;layer++)for(let i=0;i<8;i++){
-   const angle=(i+layer*.5)*Math.PI/4,r=layer?.155:.252
-   for(const [scale,mat,z] of [[1,brass,0],[.83,enamel,.021],[.83,enamel,-.021]] as const){
-    const petal=add(new T.SphereGeometry(1,16,10),mat,Math.sin(angle)*r,Math.cos(angle)*r,z)
-    petal.scale.set(.083*scale,.15*scale,.038);petal.rotation.z=-angle
+  // Shaped copper petals enclose curved enamel fields on both faces of the pendant.
+  const back=add(new T.CylinderGeometry(.226,.235,.043,64),brass,0,0,0)
+  back.rotation.x=Math.PI/2
+  const steps=24,across=12
+  for(const [length,width,origin,rows,offset,mat] of [
+   [.319,.101,.107,8,0,enamel],[.236,.073,.039,8,Math.PI/8,rose]
+  ] as const){
+   for(let i=0;i<rows;i++){
+    const angle=i*Math.PI*2/rows+offset
+    const pos=(t:number,u:number,face:number)=>{
+     const breadth=Math.pow(Math.sin(Math.PI*t),.80)*width
+     const xx=u*breadth,yy=origin+length*t
+     const zz=face*(.020+.039*Math.sin(Math.PI*t)*(.45+.55*(1-u*u))+.018*t*t)
+     return new T.Vector3(xx*Math.cos(angle)+yy*Math.sin(angle),yy*Math.cos(angle)-xx*Math.sin(angle),zz)
+    }
+    for(const face of [1,-1]){
+     const vertices:number[]=[],indices:number[]=[]
+     for(let j=0;j<=steps;j++){
+      for(let k=0;k<=across;k++){
+       const p=pos(j/steps,2*k/across-1,face);vertices.push(p.x,p.y,p.z)
+       if(j===steps||k===across)continue
+       const a=j*(across+1)+k,b=a+across+1
+       if(face===1)indices.push(a,a+1,b,a+1,b+1,b)
+       else indices.push(a,b,a+1,a+1,b,b+1)
+      }
+     }
+     const geometry=new T.BufferGeometry()
+     geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals()
+     add(geometry,mat)
+     const outline=Array.from({length:19},(_,i)=>pos(i/18,-1,face))
+     for(let j=17;j>=0;j--)outline.push(pos(j/18,1,face))
+     curvedMetal(outline,.0057)
+     curvedMetal([.16,.32,.56,.76,.91].map(t=>pos(t,0,face).add(new T.Vector3(0,0,face*.003))),.0028)
+    }
    }
   }
-  add(new T.SphereGeometry(.105,20,12),brass).scale.z=.48
-  for(let i=0;i<9;i++)add(new T.SphereGeometry(.016,8,6),pale,Math.sin(i*Math.PI*2/9)*.068,Math.cos(i*Math.PI*2/9)*.068,.05)
-  saddle(0,.384,0,.037,.037,.026)
-  bail(0,.46)
+  for(const face of [-1,1]){
+   const bezel=add(new T.TorusGeometry(.078,.009,12,56),brass,0,0,face*.080)
+   bezel.scale.z=.76
+   const seed=add(new T.SphereGeometry(.065,26,18),pale,0,0,face*.081)
+   seed.scale.z=.48
+   for(let i=0;i<16;i++){
+    const a=i*Math.PI/8
+    add(new T.SphereGeometry(.010,12,8),brass,Math.cos(a)*.063,Math.sin(a)*.063,face*.112)
+   }
+  }
+  saddle(0,.419,0,.034,.034,.031)
+  bail(0,.477)
  }else if(index===1){
-  ring(.36,.033,brass);ring(.315,.024,enamel);ring(.087,.025,brass)
+  // Eight profiled spokes join an enamel channel with two separately machined rims.
+  const outer=add(new T.TorusGeometry(.372,.031,16,96),brass)
+  outer.scale.z=1.22
+  const channel=add(new T.TorusGeometry(.338,.035,20,96),enamel)
+  channel.scale.z=.75
+  ring(.303,.014,brass);ring(.088,.021,brass)
+  for(const side of [-1,1]){
+   for(const [radius,z] of [[.378,.025],[.347,.035],[.313,.030]]){
+    add(new T.TorusGeometry(radius,.0064,10,96),brass,0,0,side*z)
+   }
+   const jewel=add(new T.SphereGeometry(.072,28,22),enamel,0,0,side*.038)
+   jewel.scale.z=.51
+   add(new T.TorusGeometry(.075,.009,12,56),brass,0,0,side*.050)
+  }
+  const spoke=new T.Shape()
+  spoke.moveTo(-.036,.079);spoke.bezierCurveTo(-.028,.15,-.013,.17,-.018,.210)
+  spoke.bezierCurveTo(-.021,.247,-.037,.278,-.041,.318)
+  spoke.lineTo(.041,.318);spoke.bezierCurveTo(.037,.278,.021,.247,.018,.210)
+  spoke.bezierCurveTo(.013,.17,.028,.15,.036,.079);spoke.closePath()
+  const spokes=new T.ExtrudeGeometry(spoke,{depth:.026,bevelEnabled:true,bevelSize:.006,bevelThickness:.009,bevelSegments:3,curveSegments:14})
   for(let i=0;i<8;i++){
    const a=i*Math.PI/4
-   add(new T.CylinderGeometry(.017,.026,.25,9),brass,Math.sin(a)*.203,Math.cos(a)*.203).rotation.z=-a
-   add(new T.SphereGeometry(.026,10,7),pale,Math.sin(a)*.36,Math.cos(a)*.36)
+   add(spokes,brass,0,0,-.013).rotation.z=-a
+   for(const face of [-1,1]){
+    add(new T.SphereGeometry(.020,18,12),pale,Math.sin(a)*.369,Math.cos(a)*.369,face*.033).scale.z=.59
+    const inlay=add(new T.SphereGeometry(.011,14,10),enamel,Math.sin(a)*.234,Math.cos(a)*.234,face*.022)
+    inlay.scale.set(1,2.75,.57);inlay.rotation.z=-a
+   }
   }
-  add(new T.SphereGeometry(.073,16,10),enamel).scale.z=.57
-  saddle(0,.391,0,.034,.035,.023)
+  for(let i=0;i<48;i++){
+   const a=i*Math.PI/24
+   add(new T.SphereGeometry(.0064,9,7),brass,Math.sin(a)*.402,Math.cos(a)*.402,0)
+  }
+  saddle(0,.399,0,.035,.031,.026)
   bail(0,.461)
  }else if(index===2){
   // The lathe returns along the interior of the canopy, joining both skins at the hem.
@@ -102,7 +186,7 @@ export function createOrnament(index:number){
    [.238,-.089],[.242,-.128],[.237,-.165],[.221,-.205],[.193,-.238],
    [.153,-.27],[.109,-.287],[.064,-.293],[0,-.295]
   ],enamel)
-  for(const [y,r,t] of [[-.331,.168,.009],[-.216,.238,.007],[-.085,.26,.008],[.153,.093,.009],[.309,.149,.01]]){
+  for(const [y,r,t] of [[-.331,.168,.009],[-.315,.168,.005],[-.222,.234,.007],[-.196,.245,.004],[-.083,.259,.008],[-.066,.253,.005],[.148,.094,.009],[.176,.092,.004],[.297,.148,.005],[.313,.148,.008]]){
    const band=ring(r,t,brass,y);band.rotation.x=Math.PI/2
   }
   for(let i=0;i<10;i++){
@@ -111,6 +195,20 @@ export function createOrnament(index:number){
    setting.rotation.y=a
    const bead=add(new T.SphereGeometry(.017,14,10),pale,x*.268,-.141,z*.268)
    bead.scale.set(.84,1.12,.65);bead.rotation.y=a
+  }
+  for(let i=0;i<12;i++){
+   const angle=i*Math.PI/6,c=Math.cos(angle),s=Math.sin(angle)
+   curvedMetal([
+    new T.Vector3(s*.226,-.233,c*.226),
+    new T.Vector3(Math.sin(angle-.112)*.246,-.198,Math.cos(angle-.112)*.246),
+    new T.Vector3(s*.261,-.167,c*.261),
+    new T.Vector3(Math.sin(angle+.112)*.246,-.198,Math.cos(angle+.112)*.246),
+    new T.Vector3(s*.226,-.233,c*.226)
+   ],.0038)
+  }
+  for(let i=0;i<36;i++){
+   const a=i*Math.PI/18
+   add(new T.SphereGeometry(.005,8,6),pale,Math.sin(a)*.151,.312,Math.cos(a)*.151)
   }
   for(const sign of [-1,1]){
    saddle(sign*.14,.295,0,.025,.029,.023)
@@ -147,41 +245,47 @@ export function createOrnament(index:number){
 }
 
 export function addOrnaments(scene:T.Scene){
- const models=ornaments.map((_,i)=>{
-  const original=createOrnament(i), model=new T.Group()
-  const groups=new Map<T.Material,T.BufferGeometry[]>()
-  for(const child of original.children){
-   if(!(child instanceof T.Mesh))continue
+ const environment=studioReflection()
+ const metal=new T.MeshStandardMaterial({color:0xb48b57,metalness:.59,roughness:.39,envMap:environment})
+ for(const station of entranceCases){
+  const model=createOrnament(station.ornament,environment)
+  const mount=new T.Group()
+  const scale=station.scale
+  model.rotation.y=station.rotation
+  model.scale.setScalar(scale)
+  model.traverse(object=>{object.userData.ornament=station.ornament})
+  mount.position.set(station.center,station.objectY,station.objectZ)
+  mount.add(model);scene.add(mount)
+  const attachment=model.localToWorld(model.userData.suspension as T.Vector3)
+  const anchor=new T.Vector3(station.center,station.top-.11,station.objectZ)
+  const difference=anchor.clone().sub(attachment)
+  const hook=new T.Mesh(new T.CylinderGeometry(.009,.009,difference.length(),12),metal)
+  hook.position.copy(attachment).lerp(anchor,.5)
+  hook.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),difference.normalize())
+  hook.userData.ornament=station.ornament
+  scene.add(hook)
+  const ferrule=new T.Mesh(new T.CylinderGeometry(.042,.038,.06,28),metal)
+  ferrule.position.copy(anchor);scene.add(ferrule)
+
+  // Merge parts by material in the gallery. The detailed original remains available on inspection.
+  const surfaces=new Map<T.Material,T.BufferGeometry[]>()
+  for(const child of [...model.children]){
+   if(!(child instanceof T.Mesh)||Array.isArray(child.material))continue
    child.updateMatrix()
-   const material=child.material as T.Material
-   const geometry=(child.geometry.index?child.geometry.toNonIndexed():child.geometry.clone()).applyMatrix4(child.matrix)
+   const combined=child.geometry.index?child.geometry.toNonIndexed():child.geometry.clone()
+   combined.applyMatrix4(child.matrix)
    child.geometry.dispose()
-   for(const name of Object.keys(geometry.attributes))if(name!=='position'&&name!=='normal')geometry.deleteAttribute(name)
-   const list=groups.get(material)??[];list.push(geometry);groups.set(material,list)
+   for(const name of Object.keys(combined.attributes))if(name!=='position'&&name!=='normal')combined.deleteAttribute(name)
+   const entries=surfaces.get(child.material)??[]
+   entries.push(combined);surfaces.set(child.material,entries);child.removeFromParent()
   }
-  for(const [material,list] of groups){
-   const merged=mergeGeometries(list)
-   list.forEach(geometry=>geometry.dispose())
-   if(merged)model.add(new T.Mesh(merged,material))
+  for(const [material,parts] of surfaces){
+   const geometry=mergeGeometries(parts)
+   parts.forEach(p=>p.dispose())
+   if(geometry){
+    const mesh=new T.Mesh(geometry,material);mesh.userData.ornament=station.ornament
+    model.add(mesh)
+   }
   }
-  model.userData.suspension=(original.userData.suspension as T.Vector3).clone()
-  return model
- })
- const hanging:T.Group[]=[]
- const cord=new T.MeshStandardMaterial({color:0x9a8963,roughness:.92})
- for(let col=0;col<models.length;col++){
-  const index=col,row=0
-  const x=-8+col*4,z=13.65,y=3.4
-  const root=new T.Group();root.position.set(x,y,z)
-  const model=models[index].clone(true);model.rotation.y=Math.sin(row+col*2)*.72
-  model.scale.setScalar(.78+.27*(.5+.5*Math.sin(row*3.5+col)))
-  model.traverse(o=>o.userData.ornament=index)
-  root.add(model);scene.add(root);hanging.push(root)
-  const attachment=model.localToWorld((models[index].userData.suspension as T.Vector3).clone())
-  const ceiling=new T.Vector3(attachment.x,4.32,attachment.z)
-  const wire=new T.Mesh(new T.CylinderGeometry(.006,.006,ceiling.distanceTo(attachment),6),cord)
-  wire.position.copy(attachment).lerp(ceiling,.5)
-  scene.add(wire)
  }
- return hanging
 }
