@@ -1,34 +1,187 @@
 import * as T from 'three'
-export function architecture(scene:T.Scene) {
- const navy=new T.MeshStandardMaterial({color:0x223744,roughness:.8}),wood=new T.MeshStandardMaterial({color:0x493127,roughness:.65}),gold=new T.MeshStandardMaterial({color:0xba925b,metalness:.6,roughness:.38}),red=new T.MeshStandardMaterial({color:0x632b2d,roughness:.8}),dark=new T.MeshStandardMaterial({color:0x201b19}),glow=new T.MeshStandardMaterial({color:0xffda9c,emissive:0xf2a951,emissiveIntensity:1.2})
- function box(w:number,h:number,d:number,x:number,y:number,z:number,mat:T.Material){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m);return m}
- function cylinder(rt:number,rb:number,h:number,x:number,y:number,z:number,mat:T.Material){const m=new T.Mesh(new T.CylinderGeometry(rt,rb,h,12),mat);m.position.set(x,y,z);scene.add(m);return m}
- function label(text:string,x:number,y:number,z:number,w=3){const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;const c=canvas.getContext('2d')!;c.fillStyle='#192d37';c.fillRect(0,0,1024,128);c.fillStyle='#ddc08e';c.font='36px serif';c.textAlign='center';c.fillText(text,512,78,980);const mesh=new T.Mesh(new T.PlaneGeometry(w,w/8),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas)}));mesh.position.set(x,y,z);scene.add(mesh);return mesh}
- box(20,.18,39,0,-.1,.4,wood);box(20,.18,39,0,7.15,.4,navy)
- // Repeated floor joints share one draw call.
- const joints=new T.InstancedMesh(new T.BoxGeometry(.012,.01,39),dark,40);const matrix=new T.Matrix4();for(let i=0;i<40;i++){matrix.makeTranslation(-9.75+i*.5,.004,.4);joints.setMatrixAt(i,matrix)}scene.add(joints)
- for(const x of [-9.85,9.85])box(.3,7.2,39,x,3.5,.4,navy)
- box(20,7.2,.3,0,3.5,-18.95,navy)
- for(const x of [-6.6,6.6])box(6.8,7.2,.3,x,3.5,19.75,navy)
- box(6.4,1.7,.4,0,6.25,19.6,red)
- for(const x of [-3.2,3.2]){box(.22,5.4,.5,x,2.7,19.4,gold);box(.5,.22,.7,x,.18,19.4,wood)}
- for(const y of [.38,5.45,5.76]){box(19.5,.055,.07,0,y,-18.75,gold);for(const x of [-9.68,9.68])box(.06,.055,38,x,y,.3,gold)}
- for(const z of [-16,-8,0,8,16]){
-  for(const x of [-9.48,9.48]){box(.4,6.9,.4,x,3.45,z,red);box(.68,.18,.68,x,.18,z,wood);box(.62,.22,.62,x,5.8,z,gold);box(.82,.18,.82,x,6.1,z,red)}
-  box(19.2,.26,.3,0,6.8,z,wood)
-  for(const x of [-6,-2,2,6])box(.12,.14,7.7,x,6.95,z<16?z+4:z-4,gold)
+import {arcs,desks,polar,seats,tables} from './layout'
+import {paint,medallion,textile,floor,wall,mountains} from './paint'
+import type {Exhibit} from './exhibits'
+
+const tau=Math.PI*2
+export function architecture(scene:T.Scene,exhibits:Exhibit[]){
+ const gold=new T.MeshStandardMaterial({color:0xc9a34a,metalness:.52,roughness:.34})
+ const wood=new T.MeshStandardMaterial({color:0x46352c,roughness:.65})
+ const red=new T.MeshStandardMaterial({color:0x8f2d2d})
+ const blue=new T.MeshStandardMaterial({color:0x203746})
+ const glow=new T.MeshBasicMaterial({color:0xffdb95})
+ const glass=new T.MeshStandardMaterial({color:0x10202a,metalness:.36,roughness:.19})
+ const surface=(map:T.Texture)=>new T.MeshBasicMaterial({map,side:T.DoubleSide})
+ const fabric=surface(textile()),mural=surface(wall()),pattern=surface(medallion())
+ const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry()
+ function mesh(parent:T.Object3D,g:T.BufferGeometry,m:T.Material,x:number,y:number,z:number){
+  const o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o
  }
- const diamonds=new T.InstancedMesh(new T.BoxGeometry(.15,.15,.035),gold,48);const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/4);for(let i=0;i<48;i++){matrix.compose(new T.Vector3(-9.4+i*.4,5.6,-18.7),q,new T.Vector3(1,1,1));diamonds.setMatrixAt(i,matrix)}scene.add(diamonds)
- // Stepped coffer and concentric rings form the central ceiling detail.
- for(let i=0;i<3;i++){const s=5.2-i*.7;for(const x of [-s/2,s/2])box(.15,.12,s,x,6.93-i*.13,-1,gold);for(const z of [-1-s/2,-1+s/2])box(s,.12,.15,0,6.93-i*.13,z,gold)}
- for(const z of [-12,-4,4,12]){cylinder(.025,.025,.55,0,6.5,z,gold);cylinder(.5,.36,.16,0,6.16,z,gold);cylinder(.30,.34,.55,0,5.84,z,glow);cylinder(.40,.48,.12,0,5.51,z,gold);for(let i=0;i<6;i++){const a=i*Math.PI/3;box(.035,.6,.035,Math.cos(a)*.32,5.84,z+Math.sin(a)*.32,gold)}}
- box(4,.015,32,0,.018,0,new T.MeshStandardMaterial({color:0x4b242c,roughness:1}))
- for(const x of [-1.9,1.9])box(.025,.012,31.8,x,.03,0,gold)
- for(const z of [-15.85,15.85])box(3.8,.012,.025,0,.03,z,gold)
- // Fretwork screens flank the entrance without blocking wall exhibits.
- for(const x of [-5.5,5.5]){box(2.5,.15,.4,x,.15,17.5,wood);for(let i=0;i<7;i++)box(.065,2.1,.06,x-1.05+i*.35,1.25,17.5,gold);for(const y of [.3,2.2])box(2.5,.12,.13,x,y,17.5,red)}
- label('坛 城  ·  M A N D A L A S',0,5.05,-18.70,6)
- scene.add(new T.HemisphereLight(0xffedcf,0x27313c,2.2))
- const light=new T.PointLight(0xffdcaa,100,48,1.5);light.position.set(0,5.4,1);scene.add(light)
- const fill=new T.DirectionalLight(0xffead0,1.4);fill.position.set(0,6,10);scene.add(fill)
+ function box(parent:T.Object3D,m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number){
+  const o=mesh(parent,cube,m,x,y,z);o.scale.set(w,h,d);return o
+ }
+ function panel(parent:T.Object3D,m:T.Material,x:number,y:number,z:number,w:number,h:number){
+  const o=mesh(parent,plane,m,x,y,z);o.scale.set(w,h,1);return o
+ }
+ function drum(parent:T.Object3D,m:T.Material,r:number,y:number,h:number,x=0,z=0){
+  return mesh(parent,new T.CylinderGeometry(r,r,h,72),m,x,y,z)
+ }
+ function disk(parent:T.Object3D,m:T.Material,r:number,y:number){
+  const o=mesh(parent,new T.CircleGeometry(r,96),m,0,y,0);o.rotation.x=-Math.PI/2;return o
+ }
+ function sign(title:string,sub:string){
+  return surface(paint(1024,176,c=>{
+   c.fillStyle='#142833';c.fillRect(0,0,1024,176)
+   c.strokeStyle='#c9a34a';c.lineWidth=3;c.strokeRect(7,7,1010,162)
+   c.textAlign='center';c.fillStyle='#f5dcac';c.font='bold 70px SimSun,serif';c.fillText(title,512,85,980)
+   c.font='32px Georgia';c.fillStyle='#d9b96f';c.fillText(sub,512,142,980)
+  }))
+ }
+ // Unit boxes share a single draw call for each run of brass fins.
+ function fins(points:T.Matrix4[]){
+  const ribs=new T.InstancedMesh(cube,gold,points.length)
+  points.forEach((p,i)=>ribs.setMatrixAt(i,p));scene.add(ribs)
+ }
+ const paving=mesh(scene,new T.PlaneGeometry(2048/48,2048/48),
+  new T.MeshStandardMaterial({map:floor(),roughness:.58,metalness:.12}),0,0,128/48)
+ paving.rotation.x=-Math.PI/2;paving.receiveShadow=true
+ box(scene,wood,0,-.22,0,40.55,.42,28.55)
+ for(const [x,z,w,angle] of [[0,-14,40,0],[-20,0,28,Math.PI/2],[20,0,28,-Math.PI/2],[-11.2,14,17.6,Math.PI],[11.2,14,17.6,Math.PI]]){
+  const g=new T.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle
+  box(g,mural,0,2.65,0,w,5.3,.28)
+  for(const y of [.18,4.38,5.26])box(g,gold,0,y,0,w,.09,.37)
+  for(const y of [.28,4.48])box(g,glow,0,y,0,w,.045,.38)
+  for(let i=0;i<4;i++)box(g,fabric,(i-1.5)*w/4,4.88,0,w/4,.63,.35)
+ }
+ for(const s of [-1,1]){
+  const x=2.48*s
+  box(scene,red,x,2.54,14,.56,5.08,.84)
+  for(const y of [.23,.5,3.92,4.16,4.98])box(scene,gold,x,y,14,.75,.13,1)
+  for(const dx of [-.2,.2])box(scene,glow,x+dx,2.18,14.43,.032,3.4,.05)
+  const p=panel(scene,fabric,x,2.2,14.46,3.3,.37);p.rotation.z=Math.PI/2
+ }
+ box(scene,red,0,4.62,14,5.9,1.18,1)
+ for(const y of [4,5.17])box(scene,glow,0,y,14,6.1,.07,1.08)
+ panel(scene,sign('唐 卡 数 字 展 馆','T A N G K A    /    D I G I T A L    M U S E U M'),0,4.6,14.52,5.2,.92)
+
+ // Curved layers share the same radius and arc as the plan and collision segments.
+ arcs.forEach((a,i)=>{
+  function arc(m:T.Material,offset:number,y:number,h:number){
+   const r=a.r-offset
+   const g=new T.PlaneGeometry(1,h,80,1),pos=g.attributes.position
+   for(let v=0;v<pos.count;v++){
+    const theta=pos.getX(v)*a.span*2
+    pos.setXYZ(v,r*Math.sin(theta),pos.getY(v),-r*Math.cos(theta))
+   }
+   g.computeVertexNormals()
+   return mesh(scene,g,m,a.x,y,a.z)
+  }
+  arc(mural,0,2.58,5.16);arc(mural,-.16,2.58,5.16)
+  for(const y of [.36,4.82]){
+   arc(fabric,.015,y,.53);arc(fabric,-.18,y,.53)
+   for(const dy of [-.29,.29])arc(glow,.04,y+dy,.045)
+  }
+  const cap=new T.RingGeometry(a.r-.08,a.r+.2,80,1,Math.PI/2-a.span,2*a.span)
+  const rim=mesh(scene,cap,gold,a.x,5.17,a.z);rim.rotation.x=-Math.PI/2
+  for(const angle of [-a.span,a.span]){
+   const [x,z]=polar(a,angle)
+   drum(scene,red,.21,2.6,5.2,x,z)
+   for(const y of [.25,.55,4.55,4.95])drum(scene,gold,.245,y,.12,x,z)
+  }
+  if(i===0)arc(surface(mountains()),.065,2.58,3.76)
+  if(i===3||i===1){
+   const list:T.Matrix4[]=[]
+   for(let j=-34;j<=34;j++){
+    const angle=j*a.span/35
+    if(i===3&&Math.abs(j)<10)continue
+    const [x,z]=polar(a,angle,.09)
+    list.push(new T.Matrix4().makeRotationY(-angle).scale(new T.Vector3(.042,3.8,.075)).setPosition(x,2.57,z))
+   }
+   fins(list)
+  }
+ })
+ const canopy=new T.Group();scene.add(canopy)
+ disk(scene,pattern,4.55,.018)
+ for(const [r,y,h,m] of [[1.72,.11,.19,gold],[1.58,.24,.1,glow],[1.6,.62,.7,wood],[1.65,.93,.08,glow],[1.7,1,.1,gold]] as const)
+  drum(scene,m,r,y,h)
+ disk(scene,pattern,1.68,1.06)
+ // Layered convex crown and recessed patterned soffit.
+ for(let j=0;j<5;j++){
+  const r=5.22-j*.88,y=5.41+j*.32
+  drum(canopy,j%2?red:blue,r,y,.29)
+  drum(canopy,glow,r+.014,y-.096,.052)
+  drum(canopy,gold,r+.03,y+.095,.085)
+  disk(canopy,pattern,r,y+.151)
+ }
+ disk(canopy,pattern,5.21,5.258)
+ for(const r of [1.3,3.45,4.86,5.14]){
+  const rim=mesh(canopy,new T.TorusGeometry(r,.038,8,112),glow,0,5.22,0)
+  rim.rotation.x=Math.PI/2
+ }
+ const screens:T.Mesh[]=[]
+ function projection(parent:T.Object3D,index:number,x:number,y:number,z:number,h:number,detail=false){
+  const e=exhibits[index],w=h*e.artwork.width/e.artwork.height
+  const o=panel(parent,e.image.material,x,y,z,w,h)
+  o.userData={id:e.artwork.id,detail};screens.push(o);return o
+ }
+ for(const [index,angle] of [[6,-.74],[10,0],[7,.74]]){
+  const [x,z]=polar(arcs[0],angle,.39),g=new T.Group()
+  g.position.set(x,2.58,z);g.rotation.y=-angle;scene.add(g)
+  const h=index===10?3.48:2.75
+  box(g,gold,0,0,0,h*exhibits[index].artwork.width/exhibits[index].artwork.height+.1,h+.1,.06)
+  projection(g,index,0,0,.04,h)
+ }
+ const top=projection(scene,6,0,1.07,0,2.04);top.rotation.x=-Math.PI/2
+ for(const [i,[x,z]] of desks.entries()){
+  const g=new T.Group();scene.add(g);g.position.set(x,0,z)
+  box(g,gold,0,.09,0,1.78,.16,1)
+  box(g,blue,0,.69,0,1.42,1.12,.75)
+  box(g,glow,0,.25,0,1.45,.036,.78)
+  const head=new T.Group();g.add(head);head.position.y=1.43;head.rotation.x=-.91
+  box(head,gold,0,0,0,2.48,1.5,.14)
+  box(head,glass,0,0,.05,2.43,1.45,.09)
+  projection(head,10+i*2,-.59,0,.101,1.3,true)
+  panel(head,sign('局 部 鉴 赏  +','CLICK   /   ZOOM'),.57,.04,.105,1.1,.32)
+  g.traverse(o=>{if(o instanceof T.Mesh){o.userData={id:exhibits[10+i*2].artwork.id,detail:true};screens.push(o)}})
+ }
+ panel(scene,sign('05    数 字 鉴 赏','DETAIL   /   SELECT A SCREEN'),-14,4.79,3.62,4.25,.72)
+ tables.forEach(([x,z],i)=>{
+  const e=exhibits[[3,5,6,0,19][i]],a=e.artwork
+  const g=new T.Group();g.position.set(x,3.52,z-.86);scene.add(g)
+  const plaque=paint(768,508,c=>{
+   c.fillStyle='#f2e6cf';c.fillRect(0,0,768,508)
+   c.fillStyle='#8f2d2d';c.font='bold 49px SimSun';c.fillText(a.title,32,75,710)
+   c.fillStyle='#46352c';c.font='31px Georgia';c.fillText(a.period+'   /   '+a.accession_number,34,132,700)
+   c.font='32px Microsoft YaHei';c.fillText(a.craft_type,34,193,695)
+   const lines=a.looking_guide.slice(0,60).match(/.{1,20}/g)||[]
+   lines.forEach((line,j)=>c.fillText(line,34,265+j*54,697))
+   c.font='27px Georgia';c.fillText('THE MET   ·   OPEN ACCESS    /    '+a.id,34,472)
+  })
+  const p=panel(g,surface(plaque),0,0,0,2.84,1.88);p.userData.id=a.id;screens.push(p)
+  for(const dx of [-1.42,1.42])box(g,gold,dx,0,0,.045,1.95,.065)
+ })
+ for(const [x,z] of seats){
+  drum(scene,wood,.63,.29,.56,x,z);drum(scene,gold,.67,.54,.07,x,z)
+  const cushion=mesh(scene,new T.SphereGeometry(.72,36,18),new T.MeshStandardMaterial({color:0xd2aa78}),x,.64,z)
+  cushion.scale.y=.24
+ }
+ for(const x of [10.3,17.8]){
+  drum(scene,wood,.8,.29,.55,x,-10.4);drum(scene,gold,.83,.55,.06,x,-10.4)
+  const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x507353,flatShading:true}),75)
+  for(let i=0;i<75;i++){
+   const y=.9+(i%7)*.37,a=i*2.4,r=(3.9-y)*.33
+   leaves.setMatrixAt(i,new T.Matrix4().makeRotationY(a).scale(new T.Vector3(.42,.27,.34)).setPosition(x+r*Math.sin(a),y,-10.4+r*Math.cos(a)))
+  }
+  scene.add(leaves);drum(scene,wood,.15,1.75,2.5,x,-10.4)
+ }
+ scene.add(new T.HemisphereLight(0xfff0dc,0xb99880,1.56))
+ const sun=new T.DirectionalLight(0xffdfad,2.08)
+ sun.position.set(-8,18,10);sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-25,right:25,top:24,bottom:-24,near:.1,far:64})
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.025;sun.shadow.bias=-.0003
+ scene.add(sun)
+ for(const [x,z] of [[0,0],[-14,6],[14,-10],[-12,-9],[14,4],[0,14]]){
+  const light=new T.PointLight(0xffbb68,21,9,1.7);light.position.set(x,4.5,z);scene.add(light)
+ }
+ return {canopy,screens,sun}
 }

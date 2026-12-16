@@ -1,13 +1,14 @@
+import { tables } from './layout'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export type CraftId = 'loom' | 'canvas' | 'drawing' | 'pigment' | 'mount'
 export const crafts: {id:CraftId; title:string; subtitle:string; x:number; z:number; source:string; note:string}[] = [
- {id:'loom',title:'经纬之间',subtitle:'亲手织出一小段平纹',x:-3.7,z:4,source:'https://museum.gwu.edu/structure',note:'通用平纹结构示意。相邻纬线按相反次序穿过经线。'},
- {id:'canvas',title:'一布成面',subtitle:'把松弛的画布逐边绷紧',x:3.7,z:4,source:'https://rubinmuseum.org/projecthimalayanart/exhibition/materials-and-technologies/painting-on-cloth/',note:'布边缝接细杆，再用绳索连接外框。此处演示张紧关系，变形幅度经过放大。'},
- {id:'drawing',title:'循线起稿',subtitle:'沿辅助线描出一朵莲花',x:0,z:12,source:'https://rubinmuseum.org/the-making-of-a-thangka-painting/',note:'以当代莲花练习图理解辅助线与对称。人物造像比例另有专门规范。'},
- {id:'pigment',title:'石色入画',subtitle:'研磨色料，再叠一层颜色',x:0,z:1,source:'https://asia.si.edu/education/educator-resources/teaching-china-with-the-smithsonian/videos/thangka-painting/',note:'研磨与施色的数字示意。屏幕颜色与颗粒大小不代表实物配方或检测结果。'},
- {id:'mount',title:'画卷的衣裳',subtitle:'拆看织物与卷杆的层次',x:0,z:-11,source:'https://www.fieldmuseum.org/page/explore/department/conserving-collections/projects/thangka-preservation',note:'通用织物装裱结构示意。拆解距离经过放大，实际作品的装裱形式各有差别。'}
+ {id:'loom',title:'经纬之间',subtitle:'亲手织出一小段平纹',x:tables[0][0],z:tables[0][1],source:'https://museum.gwu.edu/structure',note:'通用平纹结构示意。相邻纬线按相反次序穿过经线。'},
+ {id:'canvas',title:'一布成面',subtitle:'把松弛的画布逐边绷紧',x:tables[1][0],z:tables[1][1],source:'https://rubinmuseum.org/projecthimalayanart/exhibition/materials-and-technologies/painting-on-cloth/',note:'布边缝接细杆，再用绳索连接外框。此处演示张紧关系，变形幅度经过放大。'},
+ {id:'drawing',title:'循线起稿',subtitle:'沿辅助线描出一朵莲花',x:tables[2][0],z:tables[2][1],source:'https://rubinmuseum.org/the-making-of-a-thangka-painting/',note:'以当代莲花练习图理解辅助线与对称。人物造像比例另有专门规范。'},
+ {id:'pigment',title:'石色入画',subtitle:'研磨色料，再叠一层颜色',x:tables[3][0],z:tables[3][1],source:'https://asia.si.edu/education/educator-resources/teaching-china-with-the-smithsonian/videos/thangka-painting/',note:'研磨与施色的数字示意。屏幕颜色与颗粒大小不代表实物配方或检测结果。'},
+ {id:'mount',title:'画卷的衣裳',subtitle:'拆看织物与卷杆的层次',x:tables[4][0],z:tables[4][1],source:'https://www.fieldmuseum.org/page/explore/department/conserving-collections/projects/thangka-preservation',note:'通用织物装裱结构示意。拆解距离经过放大，实际作品的装裱形式各有差别。'}
 ]
 export type CraftModel = {group:T.Group; update:(progress:number,secondary?:number)=>void}
 

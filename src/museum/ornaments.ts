@@ -169,17 +169,16 @@ export function addOrnaments(scene:T.Scene){
  })
  const hanging:T.Group[]=[]
  const cord=new T.MeshStandardMaterial({color:0x9a8963,roughness:.92})
- for(let row=0;row<12;row++)for(let col=0;col<7;col++){
-  const index=(row*3+col*2)%models.length
-  const x=(col-3)*2.28+Math.sin(row*1.8+col)*.48,z=16-row*2.85+Math.cos(col*2+row)*.6
-  const y=5.35+Math.sin(row*1.83+col*1.26)*.54
+ for(let col=0;col<models.length;col++){
+  const index=col,row=0
+  const x=-8+col*4,z=13.65,y=3.4
   const root=new T.Group();root.position.set(x,y,z)
   const model=models[index].clone(true);model.rotation.y=Math.sin(row+col*2)*.72
   model.scale.setScalar(.78+.27*(.5+.5*Math.sin(row*3.5+col)))
   model.traverse(o=>o.userData.ornament=index)
   root.add(model);scene.add(root);hanging.push(root)
   const attachment=model.localToWorld((models[index].userData.suspension as T.Vector3).clone())
-  const ceiling=new T.Vector3(attachment.x,7.07,attachment.z)
+  const ceiling=new T.Vector3(attachment.x,4.32,attachment.z)
   const wire=new T.Mesh(new T.CylinderGeometry(.006,.006,ceiling.distanceTo(attachment),6),cord)
   wire.position.copy(attachment).lerp(ceiling,.5)
   scene.add(wire)

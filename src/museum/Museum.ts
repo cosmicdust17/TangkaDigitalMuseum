@@ -12,7 +12,8 @@ export function createMuseum(host:HTMLElement, artworks:Artwork[], onSelect:(a:A
  renderer.domElement.setAttribute('aria-label','唐卡三维展厅：WASD行走，拖动转头，滚轮缩放，点击画作或教具查看详情')
  const camera=new T.PerspectiveCamera(64,1,.1,100)
  const controls=new WalkControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=1.8;controls.maxDistance=36;controls.minPolarAngle=.32;controls.maxPolarAngle=Math.PI*.52;controls.maxAzimuthAngle=Math.PI*.94;controls.minAzimuthAngle=-Math.PI*.94;controls.panSpeed=.65
- architecture(scene);const stations=addCraftStations(scene);const hanging=addOrnaments(scene);const exhibits=createExhibits(scene,artworks)
+ const stations=addCraftStations(scene);const hanging=addOrnaments(scene);const exhibits=createExhibits(scene,artworks)
+ architecture(scene,exhibits)
  // Reuse six spotlights instead of compiling twenty real-time lights.
  const spots=Array.from({length:6},()=>{const l=new T.SpotLight(0xffdeb0,30,8,Math.PI/5,.72,1.5);scene.add(l);return l})
  function relight(){const near=exhibits.filter(e=>e.group.visible).sort((a,b)=>a.target.distanceToSquared(camera.position)-b.target.distanceToSquared(camera.position));spots.forEach((light,i)=>{const e=near[i];light.visible=!!e;if(e){light.position.copy(e.group.localToWorld(new T.Vector3(0,2.3,1.5)));light.target=e.frame}})}
